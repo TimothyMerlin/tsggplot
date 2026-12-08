@@ -63,7 +63,8 @@ test_that("getGlobalXInfo_tsggplot, xts", {
 
   expected <-
     list(
-      x_range = structure(c(13514, 13879), class = "Date"),
+      # sample_matrix starts on 2007-01-02 (13515), in any time zone
+      x_range = structure(c(13515, 13879), class = "Date"),
       yearly_tick_pos = structure(c(13514, 13879), class = "Date"),
       year_labels_start = c(2007, 2008), min_year = 2007, max_year = 2008,
       quarterly_tick_pos = structure(c(
@@ -90,7 +91,7 @@ test_that("getGlobalXInfo_tsggplot, xts, don't fill year", {
 
   expected <-
     list(
-      x_range = structure(c(13514, 13738), class = "Date"),
+      x_range = structure(c(13515, 13739), class = "Date"),
       yearly_tick_pos = structure(13514, class = "Date"),
       year_labels_start = 2007, min_year = 2007, max_year = 2007,
       quarterly_tick_pos = structure(c(13514, 13604, 13695), class = "Date"),

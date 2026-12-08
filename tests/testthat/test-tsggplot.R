@@ -819,12 +819,12 @@ test_that("daily xts", {
   expect_equal(length(line_x), length(x$Open))
   expect_equal(length(unique(line_x)), length(x$Open))
   expect_false(anyNA(line_x))
-  # the actual values plotted, not just their count/uniqueness -- the
-  # sub-day line_to_middle shift is absorbed by scale_x_date(), so each
-  # point still lands on its own observation's calendar day
+  # the actual values plotted, not just their count/uniqueness: each point
+  # sits mid-day on its own observation's calendar day in the index's time
+  # zone, the same as for a Date-indexed series
   expect_equal(b$data[[1]]$y, as.numeric(x$Open))
   idx <- zoo::index(x$Open)
-  expect_equal(as.Date(line_x, origin = "1970-01-01"), as.Date(idx, tz = attr(idx, "tzone") %||% ""))
+  expect_equal(as.Date(line_x, origin = "1970-01-01"), as.Date(format(idx, "%Y-%m-%d")) + 0.5)
 })
 
 test_that("weekly xts (#2)", {
@@ -926,7 +926,7 @@ test_that("xts", {
 
   expect_equal(line_data$y, as.numeric(x$Open))
   idx <- zoo::index(x$Open)
-  expect_equal(as.Date(line_data$x, origin = "1970-01-01"), as.Date(idx, tz = attr(idx, "tzone") %||% ""))
+  expect_equal(as.Date(line_data$x, origin = "1970-01-01"), as.Date(format(idx, "%Y-%m-%d")) + 0.5)
 
   # the CI polygon is xmin/xmax as c(x, rev(x)), ymin/ymax as
   # c(lb, rev(ub)) -- its first half should be the lower bound, in order,

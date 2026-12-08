@@ -501,6 +501,18 @@ tsggplot.list <- function(...,
   # their data lines up with the axis built below.
   use_date_scale <- global_x$dominant_freq %in% c("daily", "weekly", "hourly")
 
+  # scale_x_date() would convert a POSIXct index via UTC, putting midnight
+  # timestamps on the previous day in time zones ahead of UTC.
+  if (global_x$dominant_freq %in% c("daily", "weekly")) {
+    tsl <- lapply(tsl, xtsIndexToDate)
+    if (!is.null(tsr)) tsr <- lapply(tsr, xtsIndexToDate)
+    if (!is.null(ci)) {
+      ci <- lapply(ci, function(levels) {
+        lapply(levels, function(bounds) lapply(bounds, xtsIndexToDate))
+      })
+    }
+  }
+
   # y can't be global in the first place, cause
   # tsr and tsl have different scales....
   # time series left

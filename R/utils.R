@@ -61,6 +61,29 @@ getNumericTimeIndex <- function(x, use_date_scale = FALSE) {
   y + (d - 1 + frac_day) / days_in_year(y)
 }
 
+#' POSIXct index to Date in the index's own time zone
+#'
+#' Plain \code{as.Date()} converts POSIXct via UTC, which shifts midnight
+#' timestamps to the previous day in time zones ahead of UTC.
+#'
+#' @param idx index vector (POSIXct, Date or other)
+#' @noRd
+indexAsDate <- function(idx) {
+  if (!inherits(idx, "POSIXt")) {
+    return(idx)
+  }
+  tz <- attr(idx, "tzone")[1]
+  if (is.null(tz) || is.na(tz)) tz <- ""
+  as.Date(format(idx, "%Y-%m-%d", tz = tz))
+}
+
+xtsIndexToDate <- function(x) {
+  if (!xts::is.xts(x) || !inherits(zoo::index(x), "POSIXt")) {
+    return(x)
+  }
+  xts::xts(zoo::coredata(x), order.by = indexAsDate(zoo::index(x)))
+}
+
 #' Half-period shift used to center a line/ci band within its period
 #'
 #' \code{frequency()} is unreliable for xts objects (e.g. it can return a
@@ -195,21 +218,12 @@ getGlobalXInfo_tsggplot <- function(tsl, tsr, fill_up, fill_up_start, tick_dt, l
   if (global_x$dominant_freq %in% c("daily", "weekly") && !is.null(global_x$quarterly_tick_pos)) {
     global_x$quarterly_tick_pos <- zoo::as.Date(zoo::as.yearqtr(global_x$quarterly_tick_pos))
     global_x$yearly_tick_pos <- zoo::as.Date(zoo::as.yearqtr(global_x$yearly_tick_pos))
-    # zoo::index() may return POSIXct (not just Date) here, e.g. for xts
-    # built on POSIXct timestamps at daily resolution -- coerce to Date so
-    # the day-count padding below adds days, not seconds.
-    date_range <- range(as.Date(do.call(c, lapply(all_ts, zoo::index))))
+    # Coerce to Date so the day-count padding below adds days, not seconds.
+    date_range <- range(do.call(c, lapply(all_ts, function(x) indexAsDate(zoo::index(x)))))
     # Same trailing margin as above, translated from years to days -- this
     # branch otherwise recomputes x_range from the raw (possibly fill_up-
     # padded) index and would lose it entirely.
     global_x$x_range <- c(date_range[1], date_range[2] + round(x_pad * 365.25))
-    # as.Date() converts via UTC, so in a time zone ahead of UTC the filled
-    # year ends a day short of the closing year tick, which would fall off
-    # the axis
-    last_tick <- max(global_x$yearly_tick_pos)
-    if (fill_up && last_tick - global_x$x_range[2] == 1) {
-      global_x$x_range[2] <- last_tick
-    }
   } else if (global_x$dominant_freq == "hourly" && !is.null(global_x$quarterly_tick_pos)) {
     # Same idea as daily/weekly above, but keeping full POSIXct (not Date)
     # precision throughout, since hourly data needs sub-day resolution --
