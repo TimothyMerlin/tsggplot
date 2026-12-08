@@ -1,0 +1,46 @@
+Type: Package
+Package: tsggplot
+Title: 'ggplot2' and 'plotly' Charts for Official Statistics' Time Series
+Version: 0.1.0.9000
+Authors@R: c(
+    person("Timotheus Merlin", "Scherer", , "scherer@kof.ethz.ch", role = c("aut", "cre")),
+    person("Matthias", "Bannert", role = c("ctb", "cph"),
+           comment = "Author of 'tstools', from which parts of the code are derived"),
+    person("Severin", "Thoeni", role = c("ctb", "cph"),
+           comment = "Author of 'tstools', from which parts of the code are derived"),
+    person("Stéphane", "Bisinger", role = c("ctb", "cph"),
+           comment = "Author of 'tstools', from which parts of the code are derived")
+  )
+Description: Plot official statistics' time series with 'ggplot2' and
+    'plotly': stacked bar charts with positive and negative contributions,
+    sum-as-line, confidence interval bands, highlight windows and two
+    y-axes with grids that fit both axes. Supports 'ts', 'mts', 'xts' and
+    'zoo' objects. The chart layout follows the base graphics function
+    tsplot() of the 'tstools' package.
+License: GPL-2
+URL: https://github.com/TimothyMerlin/tsggplot
+BugReports: https://github.com/TimothyMerlin/tsggplot/issues
+Depends:
+    R (>= 4.1.0)
+Imports:
+    ggnewscale,
+    ggplot2,
+    grDevices,
+    grid,
+    plotly,
+    stats,
+    utils,
+    xts,
+    yaml,
+    zoo
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    tstools
+VignetteBuilder:
+    knitr
+Encoding: UTF-8
+NeedsCompilation: no
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0
