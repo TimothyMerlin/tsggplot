@@ -1,7 +1,7 @@
 Type: Package
 Package: tsggplot
 Title: 'ggplot2' and 'plotly' Charts for Official Statistics' Time Series
-Version: 0.1.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Timotheus Merlin", "Scherer", , "scherer@kof.ethz.ch", role = c("aut", "cre")),
     person("Matthias", "Bannert", role = c("ctb", "cph"),
@@ -23,24 +23,23 @@ BugReports: https://github.com/TimothyMerlin/tsggplot/issues
 Depends:
     R (>= 4.1.0)
 Imports:
-    ggnewscale,
-    ggplot2,
+    ggnewscale (>= 0.5.0),
+    ggplot2 (>= 4.0.0),
     grDevices,
     grid,
-    plotly,
+    plotly (>= 4.12.0),
     stats,
     utils,
     xts,
-    yaml,
     zoo
 Suggests:
     knitr,
     rmarkdown,
-    testthat (>= 3.0.0),
-    tstools
+    testthat (>= 3.0.0)
 VignetteBuilder:
     knitr
 Encoding: UTF-8
 NeedsCompilation: no
+Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

@@ -18,7 +18,7 @@ the same two left-/right-axis groups as the static one.}
 \item{...}{additional arguments passed on to \code{\link[plotly]{ggplotly}}}
 
 \item{x_tick_mode}{character, how to avoid overlapping x-axis tick labels
-in the interactive plot (see #13, #15). \code{"thin"} (the default)
+in the interactive plot. \code{"thin"} (the default)
 estimates which yearly labels would overlap at the given/assumed width
 and blanks them out, the same way the static \code{tsggplot()} plot
 does, while still drawing every tick mark. \code{"auto"} instead hands
@@ -33,13 +33,27 @@ month/day labels once zoomed in, instead of decimal years like
 plot? Defaults to \code{FALSE}, so the axes stay unnamed and the series
 are identified by the legend and the hover text.}
 }
+\value{
+A \code{plotly} htmlwidget, as returned by
+\code{\link[plotly]{ggplotly}}.
+}
 \description{
 Convert ggplot2 time series object to plotly object
 }
 \details{
 If the theme's \code{text} font family is a single font name
-  with no CSS fallback (e.g. \code{"Comic Sans MS"} rather than
-  \code{"Comic Sans MS, cursive"}), this warns that the viewer's browser
-  will silently substitute its own default font if that one isn't
-  installed, rather than erroring -- give a full font stack to avoid it.
+with no CSS fallback (e.g. \code{"Comic Sans MS"} rather than
+\code{"Comic Sans MS, cursive"}), this warns that the viewer's browser
+will silently substitute its own default font if that one isn't
+installed, rather than erroring -- give a full font stack to avoid it.
+}
+\examples{
+p <- tsggplot(list("Driver deaths" = UKDriverDeaths),
+  tsr = list("Petrol price" = Seatbelts[, "PetrolPrice"])
+)
+tsggplotly(p)
+
+# let Plotly place date-aware ticks as you zoom
+tsggplotly(p, x_tick_mode = "auto")
+
 }

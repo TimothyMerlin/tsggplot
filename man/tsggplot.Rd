@@ -24,7 +24,7 @@ tsggplot(
   quiet = TRUE,
   auto_legend = TRUE,
   output_format = "plot",
-  save = list(filename = "tsplot", height = 210, width = 297, units = "mm")
+  save = list(height = 210, width = 297, units = "mm")
 )
 }
 \arguments{
@@ -91,15 +91,69 @@ to TRUE.}
 to a file? Possible values are "plot" for screen output and "pdf".
 Default "plot"}
 
-\item{save}{list containing filename (default tsplot) used when output_format
-is not "plot". See [ggplot2::ggsave]] for list of arguments.}
+\item{save}{list of arguments passed to \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} when
+\code{output_format} is not "plot". \code{filename} is required in
+that case; \code{height}, \code{width} and \code{units} default to
+210, 297 and "mm" (A4 landscape).}
+}
+\value{
+If \code{output_format} is "plot" and \code{quiet} is TRUE (the
+defaults), a \code{ggplot} object. If \code{quiet} is FALSE, a
+list with the plot (\code{plot}) and the axis metadata used to
+build it (\code{global_x}, \code{left_y}, \code{right_y},
+\code{y_right_label}). Otherwise the plot is written to a file and
+the file name is returned invisibly.
 }
 \description{
 Conveniently plot time series.
 }
+\examples{
+# a single series; list names become legend labels
+tsggplot(list(Passengers = AirPassengers))
+
+# several series on one axis
+tsggplot(list(Male = mdeaths, Female = fdeaths))
+
+# a second y-axis with a different scale
+tsggplot(list("Driver deaths" = UKDriverDeaths),
+  tsr = list("Petrol price" = Seatbelts[, "PetrolPrice"])
+)
+
+# stacked bars with the sum drawn as a line
+set.seed(1)
+bars <- lapply(
+  list(a = c(-30, 20), b = c(0, 50), c = c(0, 50)),
+  function(r) ts(runif(20, r[1], r[2]), start = c(2015, 1), frequency = 4)
+)
+tsggplot(bars,
+  left_as_bar = TRUE,
+  theme = init_tsggplot_theme(sum_as_line = TRUE)
+)
+
+# confidence bands around a forecast
+fit <- arima(ldeaths, order = c(1, 0, 0), seasonal = c(1, 0, 0))
+fc <- predict(fit, n.ahead = 12)
+tsggplot(list(Deaths = ldeaths, Forecast = fc$pred),
+  ci = list(Forecast = list("95" = list(
+    lb = fc$pred - 1.96 * fc$se,
+    ub = fc$pred + 1.96 * fc$se
+  )))
+)
+
+# it is a ggplot object, so ggplot2 layers can be added
+tsggplot(list(Passengers = AirPassengers)) +
+  ggplot2::labs(title = "Airline passengers")
+
+# write to a pdf file
+tsggplot(list(Passengers = AirPassengers),
+  output_format = "pdf",
+  save = list(filename = tempfile(fileext = ".pdf"))
+)
+
+}
 \seealso{
-[ggplot2::labs()] for information on labels (title, subtitle,
-         caption, tag)
+\code{\link[ggplot2:labs]{ggplot2::labs()}} for information on labels (title, subtitle,
+caption, tag)
 }
 \author{
 Merlin Scherer
