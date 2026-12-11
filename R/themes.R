@@ -1,4 +1,14 @@
-colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
+# Default series colors: base R's colorblind-safe Okabe-Ito palette,
+# reordered (blue, vermillion, bluish green, orange, sky blue, reddish
+# purple, black); its yellow and grey are left out as they read poorly on a
+# white background.
+palette_series <- grDevices::palette.colors(palette = "Okabe-Ito")[c(6, 7, 4, 2, 3, 8, 1)]
+# Neutral greys for axes, grids, highlight windows and the sum line.
+palette_grey <- c(
+  dark = "#333333",
+  medium = "#C5C5C5",
+  light = "#E2E2E2"
+)
 
 #' Initiate Default Theme
 #'
@@ -13,19 +23,18 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' parameters.
 #'
 #' @details
-#' Themes are essentially lists that contain \code{\link{par}} parameters.
-#' Below all items are listed, some of them with comments. The per-line
-#' parameters (\code{line_colors, lwd, lty, show_points, point_symbol}) are
+#' Themes are lists that combine 'ggplot2' theme elements with
+#' 'tsggplot'-specific layout parameters. The default series colors are the
+#' colorblind-safe Okabe-Ito palette. The per-line parameters
+#' (\code{line_colors, linewidth, linetype, show_points, point_symbol}) are
 #' recycled if more time series than elements on the corresponding theme
 #' vectors are supplied. e.g. if four time series are plotted but only two
 #' line_colors are supplied, the first and third series have the first color,
 #' while the second and fourth series have the second color. The list contains
 #' the following elements:
-#' @param auto_bottom_margin logical Should the bottom margin be automatically
-#' calculated? This will be overridden if margins[1] is not NA. Default FALSE
 #' @param axis.line.x Appearance of bottom x-axis line, defined using
 #' [ggplot2::element_line()]. Use to control line color, width, etc.
-#' Set to [ggplot2::element_blank()] to hide the y-axis.
+#' Set to [ggplot2::element_blank()] to hide the x-axis.
 #' @param axis.line.y Appearance of left y-axis line, defined using
 #' [ggplot2::element_line()]. Use to control line color, width, etc.
 #' Overrides axis.line.y.left and axis.line.y.right if set other than
@@ -45,11 +54,9 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' remove all axis text.
 #' @param axis.text.x An `element_text` object specifying styling for
 #' x-axis text labels (e.g., `hjust`, `size`, `angle`).
-#' @param axis.text.x.pos A string indicating the horizontal alignment
-#' of x-axis text. Use `"mid"` to center-align (`hjust = 0`), or
-#' `"start"` for alignment.
-#' @param axis.text.y An `element_text` object specifying styling for the
-#' y-axes text labels.
+#' @param axis.text.x.pos A string indicating the position of x-axis labels
+#' relative to the tick marks. Use `"mid"` (the default) to center labels
+#' between tick marks, or `"start"` to place them at the tick marks.
 #' @param axis.text.y.left An `element_text` object specifying styling
 #' for left y-axis text labels.
 #' @param axis.text.y.right An `element_text` object specifying styling
@@ -68,7 +75,7 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' years. The first tick will always be at the start of the plotted time
 #' series. If neq 1 then quarterly ticks will not be shown. Defaults to 1.
 #' @param axis_x_label_dt numeric The distance between labels on the x axis in
-#' years. Defaults to 2.
+#' years. Defaults to 1.
 #' @param axis_x_pad numeric how far past the last data point (and before the
 #' first, symmetrically) the x-axis extends, in years. Defaults to NULL,
 #' which adds no margin when fill_year_with_nas == TRUE (the axis already
@@ -90,19 +97,20 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' @param bar_border_color character hex colors for the border around bars in
 #' bar charts.
 #' @param bar_border_linewidth numeric The line width of the borders of bars in
-#' barplots. Default 1
+#' barplots. Defaults to 0.1.
 #' @param bar_fill_color character vector of hex colors for the bars if
 #' left_as_bar == TRUE
-#' @param bar_gap numeric The width of the gap between bars, in \% of space
-#' allotted to the bar.
+#' @param bar_gap numeric The padding between bars of grouped bar charts
+#' (\code{group_bar_chart = TRUE}), as a fraction of the space allotted to a
+#' bar. Has no effect on stacked bar charts. Defaults to 0.1.
 #' @param ci_alpha Numeric 0-255, numeric 0-1 or hex 00-FF, transparency of
 #' the confidence interval bands
 #' @param ci_colors Named colors or hex values Colors of the confidence
-#' interval bands
+#' interval bands. Defaults to \code{line_colors}.
 #' @param ci_legend_label character A formatting template for how the ci bands
-#' should be labeled. May contain the placeholders. '\%ci_value\%' will be
-#' replaced with the ci label. '\%series\%' (will be replaced with the series
-#' name) exactly once. Defaults to '\%ci_value\% ci for \%series\%'
+#' should be labeled. May contain the placeholders `%ci_value%`, which is
+#' replaced with the ci label, and `%series%`, which is replaced with the
+#' series name, each exactly once. Defaults to `"%ci_value%% ci for %series%"`.
 #' @param fill_up_start logical should the start of the year also be filled?
 #' Has no effect if fill_year_with_nas == FALSE. Default FALSE
 #' @param fill_year_with_nas logical should year be filled up with missing in
@@ -115,7 +123,7 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' @param highlight_window_alpha numeric opacity of the highlight window
 #' between 0 (transparent) and 1 (opaque), defaults to 0.55.
 #' @param highlight_window_color character hex color code of highlight
-#' background, defaults to "#e9e9e9".
+#' background, defaults to "#E2E2E2".
 #' @param highlight_window_end for a \code{ts}/monthly/quarterly/annual xts
 #' series, an integer \code{c(year, period)} vector (or list of them, paired
 #' with \code{highlight_window_start}), interpreted using
@@ -139,19 +147,23 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' is no \code{tsr}. Note this only
 #' affects static (print/save) output; \code{tsggplotly()} always renders a
 #' single merged legend regardless of this setting.
-#' @param line_colors character vector of hex colors for 6 lines.
-#' @param line_to_middle logical try to put a line into the middle of the
-#' plot. defaults to TRUE.
-#' @param linetype integer vector line type defaults to 1.
-#' @param linewidth integer vector line width, defaults to c(2,3,1,4,2,4).
+#' @param line_colors character vector of hex colors for lines, recycled if
+#' there are more series than colors. Defaults to the seven Okabe-Ito colors.
+#' @param line_to_middle logical should line points be placed in the middle
+#' of their period (e.g. mid-quarter) rather than at its start? Defaults to
+#' TRUE.
+#' @param linetype integer vector line type, defaults to 1.
+#' @param linewidth numeric vector line width, defaults to
+#' c(1, 1.25, 0.75, 1.5, 1, 1.5).
 #' @param NA_continue_line boolean If true, NA values in time series are
 #' ignored and a continuous line is drawn. Multiple values to turn this
 #' behavior on/off for individual series are supported. Default FALSE
 #' @param point_symbol integer or character The symbol to use for marking data
 #' points. Multiple values can be supplied to set the symbol for each
 #' individual series See \code{pch} in \code{?par}. Default 1:18
-#' @param pointsize Numeric Point size of text, in 1/72 of an inch
-#' @param preferred_y_gap_sizes numeric c(25, 20, 15, 10, 5, 2.5, 1, 0.5),
+#' @param preferred_y_gap_sizes numeric vector of preferred distances between
+#' y-axis ticks, scaled to the order of magnitude of the data. Defaults to
+#' c(25, 20, 15, 10, 5, 2.5, 1, 0.5).
 #' @param quarterly_ticks logical, should quarterly ticks be shown. Defaults
 #' to TRUE.
 #' @param range_must_not_cross_zero logical automatic range finders are forced
@@ -163,12 +175,14 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' displayed as a line on top of stacked bar charts. Defaults to FALSE,
 #' @param sum_legend character Label for the sum line, defaults to "sum". Set
 #' to NULL to not label the line at all.
-#' @param sum_line_color character hex color of of sum_as_line, defaults
-#' "#91056a".
+#' @param sum_line_color character hex color of sum_as_line, defaults to
+#' "#333333".
 #' @param sum_line_linetype integer line type of sum_as_line, defaults to 1.
-#' @param sum_line_linewidth integer line width of sum_as_line, defaults to 3.
+#' @param sum_line_linewidth numeric line width of sum_as_line, defaults to 3.
 #' @param yearly_ticks logical, should yearly ticks be shown. Defaults to TRUE.
-#' @param y_range_min_size = NULL  ,
+#' @param y_range_min_size numeric minimum size of the right y-axis range.
+#' If the range of the right-axis series is smaller, it is widened
+#' symmetrically to this size. Defaults to NULL (no minimum).
 #' @param y_tick_force_integers logical Should y ticks be forced (rounded
 #' down) to whole numbers? Default FALSE
 #' @param y_tick_margin numeric, minimal percentage of horizontal grid that
@@ -177,6 +191,10 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' @param ... additional ggplot2 theme arguments
 #'
 #' @inheritParams ggplot2::theme
+#'
+#' @return A list of class \code{tsggplot_theme} holding all theme
+#' parameters, to be passed to the \code{theme} argument of
+#' \code{\link{tsggplot}}.
 #'
 #' @examples
 #' # create a list
@@ -196,16 +214,16 @@ colors <- yaml::read_yaml(system.file("colors.yaml", package = "tsggplot"))
 #' @export
 init_tsggplot_theme <- function(
   axis.line.x = element_line(
-    color = colors$ETH_Grey$`40`,
+    color = palette_grey[["medium"]],
     linewidth = 0.5
   ),
   axis.line.y = element_line(),
   axis.line.y.left = element_line(
-    color = colors$ETH_Grey$`40`,
+    color = palette_grey[["medium"]],
     linewidth = 0.5
   ),
   axis.line.y.right = element_line(
-    color = colors$ETH_Grey$`40`,
+    color = palette_grey[["medium"]],
     linewidth = 0.5
   ),
   axis.minor.ticks.length = rel(0.3),
@@ -227,7 +245,7 @@ init_tsggplot_theme <- function(
   panel.background = element_blank(),
   panel.grid.major.x = element_blank(),
   panel.grid.major.y = element_line(
-    color = colors$ETH_Grey$`20`,
+    color = palette_grey[["light"]],
     linewidth = 0.5
   ),
   panel.grid.minor = element_blank(),
@@ -240,36 +258,18 @@ init_tsggplot_theme <- function(
   plot.tag = element_text(size = 13),
   sum_as_line = FALSE,
   sum_legend = "sum",
-  sum_line_color = c(ETH_Petrol_100 = colors$ETH_Petrol$`100`),
+  sum_line_color = palette_grey[["dark"]],
   sum_line_linetype = 1,
   sum_line_linewidth = 3,
   axis_x_label_dt = 1,
   axis_x_tick_dt = 1,
   axis_x_pad = NULL,
   axis_x_date_ticks = "auto",
-  auto_bottom_margin = FALSE,
-  band_fill_color = c(
-    ETH_Petrol = colors$ETH_Petrol$`100`,
-    ETH_Petrol_60 = colors$ETH_Petrol$`60`,
-    ETH_Petrol_40 = colors$ETH_Petrol$`40`,
-    ETH_Petrol_20 = colors$ETH_Petrol$`20`,
-    ETH_Purple = colors$ETH_Purple$`100`,
-    ETH_Purple_60 = colors$ETH_Purple$`60`,
-    ETH_Purple_40 = colors$ETH_Purple$`40`
-  ),
+  band_fill_color = palette_series,
   bar_border_color = "#000000",
   bar_border_linewidth = 0.1,
-  bar_fill_color = c(
-    ETH_Petrol = colors$ETH_Petrol$`100`,
-    ETH_Petrol_60 = colors$ETH_Petrol$`60`,
-    ETH_Petrol_40 = colors$ETH_Petrol$`40`,
-    ETH_Petrol_20 = colors$ETH_Petrol$`20`,
-    ETH_Purple = colors$ETH_Purple$`100`,
-    ETH_Purple_60 = colors$ETH_Purple$`60`,
-    ETH_Purple_40 = colors$ETH_Purple$`40`
-  ),
-  bar_gap = 0.1, # TODO: does not work with tsggplot
-  #    bar_group_gap = 30,
+  bar_fill_color = palette_series,
+  bar_gap = 0.1,
   ci_alpha = "44",
   ci_colors = line_colors,
   ci_legend_label = "%ci_value%% ci for %series%",
@@ -279,24 +279,15 @@ init_tsggplot_theme <- function(
   grids_x_count_strict = FALSE,
   highlight_window = FALSE,
   highlight_window_alpha = 0.55,
-  highlight_window_color = colors$ETH_Grey$`20`,
+  highlight_window_color = palette_grey[["light"]],
   highlight_window_end = NA,
   highlight_window_freq = 4,
   highlight_window_start = NA,
   legend_all_left = FALSE,
-  line_colors = c(
-    ETH_Green_60 = colors$ETH_Green$`60`,
-    ETH_Green_100 = colors$ETH_Green$`100`,
-    ETH_Petrol_20 = colors$ETH_Petrol$`20`,
-    ETH_Purple_60 = colors$ETH_Purple$`60`,
-    ETH_Petrol_60 = colors$ETH_Petrol$`60`,
-    ETH_Purple_100 = colors$ETH_Purple$`100`,
-    ETH_Petrol_100 = colors$ETH_Petrol$`100`
-  ),
+  line_colors = palette_series,
   line_to_middle = TRUE,
   NA_continue_line = FALSE,
   point_symbol = 1:18,
-  pointsize = 12,
   preferred_y_gap_sizes = c(25, 20, 15, 10, 5, 2.5, 1, 0.5),
   quarterly_ticks = TRUE,
   range_must_not_cross_zero = TRUE,

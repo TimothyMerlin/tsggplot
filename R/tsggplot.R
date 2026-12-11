@@ -46,8 +46,60 @@
 #' @param output_format character Should the plot be drawn on screen or written
 #'        to a file? Possible values are "plot" for screen output and "pdf".
 #'        Default "plot"
-#' @param save list containing filename (default tsplot) used when output_format
-#'        is not "plot". See [ggplot2::ggsave]] for list of arguments.
+#' @param save list of arguments passed to [ggplot2::ggsave()] when
+#'        \code{output_format} is not "plot". \code{filename} is required in
+#'        that case; \code{height}, \code{width} and \code{units} default to
+#'        210, 297 and "mm" (A4 landscape).
+#'
+#' @return If \code{output_format} is "plot" and \code{quiet} is TRUE (the
+#'         defaults), a \code{ggplot} object. If \code{quiet} is FALSE, a
+#'         list with the plot (\code{plot}) and the axis metadata used to
+#'         build it (\code{global_x}, \code{left_y}, \code{right_y},
+#'         \code{y_right_label}). Otherwise the plot is written to a file and
+#'         the file name is returned invisibly.
+#'
+#' @examples
+#' # a single series; list names become legend labels
+#' tsggplot(list(Passengers = AirPassengers))
+#'
+#' # several series on one axis
+#' tsggplot(list(Male = mdeaths, Female = fdeaths))
+#'
+#' # a second y-axis with a different scale
+#' tsggplot(list("Driver deaths" = UKDriverDeaths),
+#'   tsr = list("Petrol price" = Seatbelts[, "PetrolPrice"])
+#' )
+#'
+#' # stacked bars with the sum drawn as a line
+#' set.seed(1)
+#' bars <- lapply(
+#'   list(a = c(-30, 20), b = c(0, 50), c = c(0, 50)),
+#'   function(r) ts(runif(20, r[1], r[2]), start = c(2015, 1), frequency = 4)
+#' )
+#' tsggplot(bars,
+#'   left_as_bar = TRUE,
+#'   theme = init_tsggplot_theme(sum_as_line = TRUE)
+#' )
+#'
+#' # confidence bands around a forecast
+#' fit <- arima(ldeaths, order = c(1, 0, 0), seasonal = c(1, 0, 0))
+#' fc <- predict(fit, n.ahead = 12)
+#' tsggplot(list(Deaths = ldeaths, Forecast = fc$pred),
+#'   ci = list(Forecast = list("95" = list(
+#'     lb = fc$pred - 1.96 * fc$se,
+#'     ub = fc$pred + 1.96 * fc$se
+#'   )))
+#' )
+#'
+#' # it is a ggplot object, so ggplot2 layers can be added
+#' tsggplot(list(Passengers = AirPassengers)) +
+#'   ggplot2::labs(title = "Airline passengers")
+#'
+#' # write to a pdf file
+#' tsggplot(list(Passengers = AirPassengers),
+#'   output_format = "pdf",
+#'   save = list(filename = tempfile(fileext = ".pdf"))
+#' )
 #'
 #' @importFrom ggplot2 aes coord_cartesian element_blank element_line element_text geom_rect geom_segment ggplot
 #' @importFrom ggplot2 ggplot_build ggsave guides guide_axis guide_legend margin sec_axis scale_color_manual
@@ -80,7 +132,6 @@ tsggplot <- function(...,
                      auto_legend = TRUE,
                      output_format = "plot",
                      save = list(
-                       filename = "tsplot",
                        height = 210,
                        width = 297,
                        units = "mm"
@@ -109,7 +160,6 @@ tsggplot.ts <- function(...,
                         auto_legend = TRUE,
                         output_format = "plot",
                         save = list(
-                          filename = "tsplot",
                           height = 210,
                           width = 297,
                           units = "mm"
@@ -159,7 +209,6 @@ tsggplot.mts <- function(...,
                          auto_legend = TRUE,
                          output_format = "plot",
                          save = list(
-                           filename = "tsplot",
                            height = 210,
                            width = 297,
                            units = "mm"
@@ -221,7 +270,6 @@ tsggplot.xts <- function(...,
                          auto_legend = TRUE,
                          output_format = "plot",
                          save = list(
-                           filename = "tsplot",
                            height = 210,
                            width = 297,
                            units = "mm"
@@ -271,7 +319,6 @@ tsggplot.zoo <- function(...,
                          auto_legend = TRUE,
                          output_format = "plot",
                          save = list(
-                           filename = "tsplot",
                            height = 210,
                            width = 297,
                            units = "mm"
@@ -295,6 +342,7 @@ tsggplot.zoo <- function(...,
     manual_ticks_x = manual_ticks_x,
     auto_legend = auto_legend,
     theme = theme,
+    quiet = quiet,
     output_format = output_format,
     save = save
   )
@@ -321,7 +369,6 @@ tsggplot.list <- function(...,
                           auto_legend = TRUE,
                           output_format = "plot",
                           save = list(
-                            filename = "tsplot",
                             height = 210,
                             width = 297,
                             units = "mm"
@@ -1142,10 +1189,19 @@ tsggplot.list <- function(...,
   )
 
   if (output_format != "plot") {
+    save <- modifyList(list(height = 210, width = 297, units = "mm"), as.list(save))
+    if (is.null(save$filename)) {
+      stop(
+        "`save$filename` is required when `output_format` is not \"plot\", ",
+        "e.g. save = list(filename = \"chart.pdf\")."
+      )
+    }
     if (!grepl(sprintf("[.]%s$", output_format), save$filename)) {
       save$filename <- sprintf("%s.%s", save$filename, output_format)
     }
+    save$plot <- p
     do.call(ggsave, save)
+    invisible(save$filename)
   } else if (quiet) {
     p
   } else {

@@ -1,4 +1,4 @@
-# tsggplot 0.1.0.9000
+# tsggplot 0.1.0
 
 * Initial release. `tsggplot()`, `tsggplotly()` and `init_tsggplot_theme()`
   were developed as an extension of the `tstools` package and are now

@@ -5,10 +5,10 @@
 \title{Initiate Default Theme}
 \usage{
 init_tsggplot_theme(
-  axis.line.x = element_line(color = colors$ETH_Grey$`40`, linewidth = 0.5),
+  axis.line.x = element_line(color = palette_grey[["medium"]], linewidth = 0.5),
   axis.line.y = element_line(),
-  axis.line.y.left = element_line(color = colors$ETH_Grey$`40`, linewidth = 0.5),
-  axis.line.y.right = element_line(color = colors$ETH_Grey$`40`, linewidth = 0.5),
+  axis.line.y.left = element_line(color = palette_grey[["medium"]], linewidth = 0.5),
+  axis.line.y.right = element_line(color = palette_grey[["medium"]], linewidth = 0.5),
   axis.minor.ticks.length = rel(0.3),
   axis.minor.ticks.x.bottom = aes(),
   axis.text = element_text(),
@@ -27,7 +27,7 @@ init_tsggplot_theme(
   legend.title = element_text(size = 13),
   panel.background = element_blank(),
   panel.grid.major.x = element_blank(),
-  panel.grid.major.y = element_line(color = colors$ETH_Grey$`20`, linewidth = 0.5),
+  panel.grid.major.y = element_line(color = palette_grey[["light"]], linewidth = 0.5),
   panel.grid.minor = element_blank(),
   plot.title = element_text(size = 20, face = "bold"),
   plot.subtitle = element_text(size = 13),
@@ -35,24 +35,17 @@ init_tsggplot_theme(
   plot.tag = element_text(size = 13),
   sum_as_line = FALSE,
   sum_legend = "sum",
-  sum_line_color = c(ETH_Petrol_100 = colors$ETH_Petrol$`100`),
+  sum_line_color = palette_grey[["dark"]],
   sum_line_linetype = 1,
   sum_line_linewidth = 3,
   axis_x_label_dt = 1,
   axis_x_tick_dt = 1,
   axis_x_pad = NULL,
   axis_x_date_ticks = "auto",
-  auto_bottom_margin = FALSE,
-  band_fill_color = c(ETH_Petrol = colors$ETH_Petrol$`100`, ETH_Petrol_60 =
-    colors$ETH_Petrol$`60`, ETH_Petrol_40 = colors$ETH_Petrol$`40`, ETH_Petrol_20 =
-    colors$ETH_Petrol$`20`, ETH_Purple = colors$ETH_Purple$`100`, ETH_Purple_60 =
-    colors$ETH_Purple$`60`, ETH_Purple_40 = colors$ETH_Purple$`40`),
+  band_fill_color = palette_series,
   bar_border_color = "#000000",
   bar_border_linewidth = 0.1,
-  bar_fill_color = c(ETH_Petrol = colors$ETH_Petrol$`100`, ETH_Petrol_60 =
-    colors$ETH_Petrol$`60`, ETH_Petrol_40 = colors$ETH_Petrol$`40`, ETH_Petrol_20 =
-    colors$ETH_Petrol$`20`, ETH_Purple = colors$ETH_Purple$`100`, ETH_Purple_60 =
-    colors$ETH_Purple$`60`, ETH_Purple_40 = colors$ETH_Purple$`40`),
+  bar_fill_color = palette_series,
   bar_gap = 0.1,
   ci_alpha = "44",
   ci_colors = line_colors,
@@ -63,19 +56,15 @@ init_tsggplot_theme(
   grids_x_count_strict = FALSE,
   highlight_window = FALSE,
   highlight_window_alpha = 0.55,
-  highlight_window_color = colors$ETH_Grey$`20`,
+  highlight_window_color = palette_grey[["light"]],
   highlight_window_end = NA,
   highlight_window_freq = 4,
   highlight_window_start = NA,
   legend_all_left = FALSE,
-  line_colors = c(ETH_Green_60 = colors$ETH_Green$`60`, ETH_Green_100 =
-    colors$ETH_Green$`100`, ETH_Petrol_20 = colors$ETH_Petrol$`20`, ETH_Purple_60 =
-    colors$ETH_Purple$`60`, ETH_Petrol_60 = colors$ETH_Petrol$`60`, ETH_Purple_100 =
-    colors$ETH_Purple$`100`, ETH_Petrol_100 = colors$ETH_Petrol$`100`),
+  line_colors = palette_series,
   line_to_middle = TRUE,
   NA_continue_line = FALSE,
   point_symbol = 1:18,
-  pointsize = 12,
   preferred_y_gap_sizes = c(25, 20, 15, 10, 5, 2.5, 1, 0.5),
   quarterly_ticks = TRUE,
   range_must_not_cross_zero = TRUE,
@@ -89,59 +78,60 @@ init_tsggplot_theme(
 }
 \arguments{
 \item{axis.line.x}{Appearance of bottom x-axis line, defined using
-[ggplot2::element_line()]. Use to control line color, width, etc.
-Set to [ggplot2::element_blank()] to hide the y-axis.}
+\code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to control line color, width, etc.
+Set to \code{\link[ggplot2:element_blank]{ggplot2::element_blank()}} to hide the x-axis.}
 
 \item{axis.line.y}{Appearance of left y-axis line, defined using
-[ggplot2::element_line()]. Use to control line color, width, etc.
+\code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to control line color, width, etc.
 Overrides axis.line.y.left and axis.line.y.right if set other than
-[ggplot2::element_line()].
-Set to [ggplot2::element_blank()] to hide the y-axis.}
+\code{\link[ggplot2:element_line]{ggplot2::element_line()}}.
+Set to \code{\link[ggplot2:element_blank]{ggplot2::element_blank()}} to hide the y-axis.}
 
 \item{axis.line.y.left}{Appearance of left y-axis line, defined using
-[ggplot2::element_line()]. Use to control line color, width, etc.}
+\code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to control line color, width, etc.}
 
 \item{axis.line.y.right}{Appearance of right y-axis line, defined using
-[ggplot2::element_line()]. Use to control line color, width, etc.}
+\code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to control line color, width, etc.}
 
 \item{axis.minor.ticks.length}{Length of minor axis ticks, set relative to
-`axis.ticks.length` using [ggplot2::rel()].}
+\code{axis.ticks.length} using \code{\link[ggplot2:rel]{ggplot2::rel()}}.}
 
 \item{axis.minor.ticks.x.bottom}{Appearance of bottom x-axis minor ticks,
-defined using [ggplot2::element_line()]. Use to style or enable minor
+defined using \code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to style or enable minor
 ticks.}
 
-\item{axis.text}{An `element_text` object applied to all axis text
-elements (x and y), unless overridden. Set to `element_blank()` to
+\item{axis.text}{An \code{element_text} object applied to all axis text
+elements (x and y), unless overridden. Set to \code{element_blank()} to
 remove all axis text.}
 
-\item{axis.text.x}{An `element_text` object specifying styling for
-x-axis text labels (e.g., `hjust`, `size`, `angle`).}
+\item{axis.text.x}{An \code{element_text} object specifying styling for
+x-axis text labels (e.g., \code{hjust}, \code{size}, \code{angle}).}
 
-\item{axis.text.x.pos}{A string indicating the horizontal alignment
-of x-axis text. Use `"mid"` to center-align (`hjust = 0`), or
-`"start"` for alignment.}
+\item{axis.text.x.pos}{A string indicating the position of x-axis labels
+relative to the tick marks. Use \code{"mid"} (the default) to center labels
+between tick marks, or \code{"start"} to place them at the tick marks.}
 
-\item{axis.text.y.left}{An `element_text` object specifying styling
+\item{axis.text.y.left}{An \code{element_text} object specifying styling
 for left y-axis text labels.}
 
-\item{axis.text.y.right}{An `element_text` object specifying styling
+\item{axis.text.y.right}{An \code{element_text} object specifying styling
 for right y-axis text labels.}
 
 \item{axis.ticks.length}{Length of major axis ticks. Set using
-[ggplot2::unit()], e.g., `unit(10, "pt")`.}
+\code{\link[ggplot2:unit]{ggplot2::unit()}}, e.g., \code{unit(10, "pt")}.}
 
 \item{axis.ticks.x.bottom}{Appearance of bottom x-axis major ticks, defined
-using [ggplot2::element_line()]. Use to control line color, width, etc.}
+using \code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to control line color, width, etc.}
 
 \item{axis.ticks.y}{Appearance of y-axis ticks, defined using
-[ggplot2::element_line()]. Use to control line color, width, etc.}
+\code{\link[ggplot2:element_line]{ggplot2::element_line()}}. Use to control line color, width, etc.}
 
 \item{text}{all text elements (\code{\link[ggplot2:element_text]{element_text()}})}
 
-\item{linetype}{integer vector line type defaults to 1.}
+\item{linetype}{integer vector line type, defaults to 1.}
 
-\item{linewidth}{integer vector line width, defaults to c(2,3,1,4,2,4).}
+\item{linewidth}{numeric vector line width, defaults to
+c(1, 1.25, 0.75, 1.5, 1, 1.5).}
 
 \item{legend.justification}{anchor point for positioning legend inside plot
 ("center" or two-element numeric vector) or the justification according to
@@ -179,15 +169,15 @@ displayed as a line on top of stacked bar charts. Defaults to FALSE,}
 \item{sum_legend}{character Label for the sum line, defaults to "sum". Set
 to NULL to not label the line at all.}
 
-\item{sum_line_color}{character hex color of of sum_as_line, defaults
-"#91056a".}
+\item{sum_line_color}{character hex color of sum_as_line, defaults to
+"#333333".}
 
 \item{sum_line_linetype}{integer line type of sum_as_line, defaults to 1.}
 
-\item{sum_line_linewidth}{integer line width of sum_as_line, defaults to 3.}
+\item{sum_line_linewidth}{numeric line width of sum_as_line, defaults to 3.}
 
 \item{axis_x_label_dt}{numeric The distance between labels on the x axis in
-years. Defaults to 2.}
+years. Defaults to 1.}
 
 \item{axis_x_tick_dt}{numeric The distance between ticks on the x axis in
 years. The first tick will always be at the start of the plotted time
@@ -211,9 +201,6 @@ a year, e.g. producing an \code{NA} tick). \code{"years"} keeps that
 fixed year-based spacing (using axis_x_label_dt), matching the numeric
 (ts/monthly/quarterly/annual) x-axis' own always-year-based convention.}
 
-\item{auto_bottom_margin}{logical Should the bottom margin be automatically
-calculated? This will be overridden if margins[1] is not NA. Default FALSE}
-
 \item{band_fill_color}{character vector of hex colors for the bands if
 left_as_band == TRUE.}
 
@@ -221,24 +208,25 @@ left_as_band == TRUE.}
 bar charts.}
 
 \item{bar_border_linewidth}{numeric The line width of the borders of bars in
-barplots. Default 1}
+barplots. Defaults to 0.1.}
 
 \item{bar_fill_color}{character vector of hex colors for the bars if
 left_as_bar == TRUE}
 
-\item{bar_gap}{numeric The width of the gap between bars, in \% of space
-allotted to the bar.}
+\item{bar_gap}{numeric The padding between bars of grouped bar charts
+(\code{group_bar_chart = TRUE}), as a fraction of the space allotted to a
+bar. Has no effect on stacked bar charts. Defaults to 0.1.}
 
 \item{ci_alpha}{Numeric 0-255, numeric 0-1 or hex 00-FF, transparency of
 the confidence interval bands}
 
 \item{ci_colors}{Named colors or hex values Colors of the confidence
-interval bands}
+interval bands. Defaults to \code{line_colors}.}
 
 \item{ci_legend_label}{character A formatting template for how the ci bands
-should be labeled. May contain the placeholders. '\%ci_value\%' will be
-replaced with the ci label. '\%series\%' (will be replaced with the series
-name) exactly once. Defaults to '\%ci_value\% ci for \%series\%'}
+should be labeled. May contain the placeholders \verb{\%ci_value\%}, which is
+replaced with the ci label, and \verb{\%series\%}, which is replaced with the
+series name, each exactly once. Defaults to \code{"\%ci_value\%\% ci for \%series\%"}.}
 
 \item{fill_up_start}{logical should the start of the year also be filled?
 Has no effect if fill_year_with_nas == FALSE. Default FALSE}
@@ -258,7 +246,7 @@ highlighted by different background color. Defaults to FALSE.}
 between 0 (transparent) and 1 (opaque), defaults to 0.55.}
 
 \item{highlight_window_color}{character hex color code of highlight
-background, defaults to "#e9e9e9".}
+background, defaults to "#E2E2E2".}
 
 \item{highlight_window_end}{for a \code{ts}/monthly/quarterly/annual xts
 series, an integer \code{c(year, period)} vector (or list of them, paired
@@ -287,10 +275,12 @@ is no \code{tsr}. Note this only
 affects static (print/save) output; \code{tsggplotly()} always renders a
 single merged legend regardless of this setting.}
 
-\item{line_colors}{character vector of hex colors for 6 lines.}
+\item{line_colors}{character vector of hex colors for lines, recycled if
+there are more series than colors. Defaults to the seven Okabe-Ito colors.}
 
-\item{line_to_middle}{logical try to put a line into the middle of the
-plot. defaults to TRUE.}
+\item{line_to_middle}{logical should line points be placed in the middle
+of their period (e.g. mid-quarter) rather than at its start? Defaults to
+TRUE.}
 
 \item{NA_continue_line}{boolean If true, NA values in time series are
 ignored and a continuous line is drawn. Multiple values to turn this
@@ -300,9 +290,9 @@ behavior on/off for individual series are supported. Default FALSE}
 points. Multiple values can be supplied to set the symbol for each
 individual series See \code{pch} in \code{?par}. Default 1:18}
 
-\item{pointsize}{Numeric Point size of text, in 1/72 of an inch}
-
-\item{preferred_y_gap_sizes}{numeric c(25, 20, 15, 10, 5, 2.5, 1, 0.5),}
+\item{preferred_y_gap_sizes}{numeric vector of preferred distances between
+y-axis ticks, scaled to the order of magnitude of the data. Defaults to
+c(25, 20, 15, 10, 5, 2.5, 1, 0.5).}
 
 \item{quarterly_ticks}{logical, should quarterly ticks be shown. Defaults
 to TRUE.}
@@ -314,7 +304,9 @@ to do not find ranges below zero. Defaults to TRUE.}
 point_symbol at the data points. Multiple values can be supplied to
 enable/disable showing points for each individual series Default FALSE}
 
-\item{y_range_min_size}{= NULL  ,}
+\item{y_range_min_size}{numeric minimum size of the right y-axis range.
+If the range of the right-axis series is smaller, it is widened
+symmetrically to this size. Defaults to NULL (no minimum).}
 
 \item{y_tick_force_integers}{logical Should y ticks be forced (rounded
 down) to whole numbers? Default FALSE}
@@ -326,9 +318,11 @@ percent).}
 \item{yearly_ticks}{logical, should yearly ticks be shown. Defaults to TRUE.}
 
 \item{...}{additional ggplot2 theme arguments}
-
-\item{axis.text.y}{An `element_text` object specifying styling for the
-y-axes text labels.}
+}
+\value{
+A list of class \code{tsggplot_theme} holding all theme
+parameters, to be passed to the \code{theme} argument of
+\code{\link{tsggplot}}.
 }
 \description{
 The \code{\link{tsggplot}} methods provide a theme argument which is used to
@@ -342,9 +336,10 @@ tweaked while keeping most defaults. Init defaultTheme does not need any
 parameters.
 }
 \details{
-Themes are essentially lists that contain \code{\link{par}} parameters.
-Below all items are listed, some of them with comments. The per-line
-parameters (\code{line_colors, lwd, lty, show_points, point_symbol}) are
+Themes are lists that combine 'ggplot2' theme elements with
+'tsggplot'-specific layout parameters. The default series colors are the
+colorblind-safe Okabe-Ito palette. The per-line parameters
+(\code{line_colors, linewidth, linetype, show_points, point_symbol}) are
 recycled if more time series than elements on the corresponding theme
 vectors are supplied. e.g. if four time series are plotted but only two
 line_colors are supplied, the first and third series have the first color,

@@ -146,7 +146,7 @@ fix_font_family_aliases <- function(x, aliases) {
 #'   the same two left-/right-axis groups as the static one.
 #' @param ... additional arguments passed on to \code{\link[plotly]{ggplotly}}
 #' @param x_tick_mode character, how to avoid overlapping x-axis tick labels
-#'   in the interactive plot (see #13, #15). \code{"thin"} (the default)
+#'   in the interactive plot. \code{"thin"} (the default)
 #'   estimates which yearly labels would overlap at the given/assumed width
 #'   and blanks them out, the same way the static \code{tsggplot()} plot
 #'   does, while still drawing every tick mark. \code{"auto"} instead hands
@@ -164,6 +164,18 @@ fix_font_family_aliases <- function(x, aliases) {
 #'   \code{"Comic Sans MS, cursive"}), this warns that the viewer's browser
 #'   will silently substitute its own default font if that one isn't
 #'   installed, rather than erroring -- give a full font stack to avoid it.
+#'
+#' @return A \code{plotly} htmlwidget, as returned by
+#'   \code{\link[plotly]{ggplotly}}.
+#'
+#' @examples
+#' p <- tsggplot(list("Driver deaths" = UKDriverDeaths),
+#'   tsr = list("Petrol price" = Seatbelts[, "PetrolPrice"])
+#' )
+#' tsggplotly(p)
+#'
+#' # let Plotly place date-aware ticks as you zoom
+#' tsggplotly(p, x_tick_mode = "auto")
 #'
 #' @importFrom ggplot2 calc_element
 #' @importFrom plotly ggplotly layout
