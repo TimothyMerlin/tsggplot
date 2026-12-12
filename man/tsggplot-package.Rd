@@ -11,6 +11,7 @@ Plot official statistics' time series with 'ggplot2' and 'plotly': stacked bar c
 Useful links:
 \itemize{
   \item \url{https://github.com/TimothyMerlin/tsggplot}
+  \item \url{https://timothymerlin.github.io/tsggplot/}
   \item Report bugs at \url{https://github.com/TimothyMerlin/tsggplot/issues}
 }
 

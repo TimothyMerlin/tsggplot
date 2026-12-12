@@ -18,7 +18,8 @@ Description: Plot official statistics' time series with 'ggplot2' and
     'zoo' objects. The chart layout follows the base graphics function
     tsplot() of the 'tstools' package.
 License: GPL-2
-URL: https://github.com/TimothyMerlin/tsggplot
+URL: https://github.com/TimothyMerlin/tsggplot,
+    https://timothymerlin.github.io/tsggplot/
 BugReports: https://github.com/TimothyMerlin/tsggplot/issues
 Depends:
     R (>= 4.1.0)
@@ -42,4 +43,4 @@ Encoding: UTF-8
 NeedsCompilation: no
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2

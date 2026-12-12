@@ -37,7 +37,10 @@ tsggplot(
 tsggplotly(tsggplot(list(Passengers = AirPassengers)))
 ```
 
-See `vignette("tsggplot")` for more examples.
+See `vignette("tsggplot")` for more examples, or the
+[package website](https://timothymerlin.github.io/tsggplot/) for the full
+documentation, including
+[interactive plots](https://timothymerlin.github.io/tsggplot/articles/interactive.html).
 
 ## License
 

@@ -1,0 +1,19 @@
+url: https://timothymerlin.github.io/tsggplot/
+
+template:
+  bootstrap: 5
+
+reference:
+  - title: Plotting
+    contents:
+      - tsggplot
+      - tsggplotly
+  - title: Themes
+    contents:
+      - init_tsggplot_theme
+
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - articles/interactive
