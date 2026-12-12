@@ -1,8 +1,8 @@
 ## Test environments
 
 * local macOS 27.2 (aarch64), R 4.6.0
-* GitHub Actions: macOS, Windows and Ubuntu (R release); Ubuntu (R devel, R oldrel-1)
-* win-builder: R-devel <!-- TODO: fill in after devtools::check_win_devel() -->
+* GitHub Actions: Windows (R release); Ubuntu (R devel, R release, R oldrel-1)
+* win-builder: Windows Server 2022, R-devel (2026-12-10 r91053)
 * mac-builder: macOS 26.6 (aarch64), R 4.6.1 Patched (R-release)
 
 ## R CMD check results
