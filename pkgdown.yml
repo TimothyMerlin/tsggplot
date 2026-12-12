@@ -1,0 +1,10 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  articles/interactive: interactive.html
+  tsggplot: tsggplot.html
+last_built: 2026-12-12T18:37Z
+urls:
+  reference: https://timothymerlin.github.io/tsggplot/reference
+  article: https://timothymerlin.github.io/tsggplot/articles
