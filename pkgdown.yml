@@ -4,7 +4,7 @@ pkgdown_sha: ~
 articles:
   articles/interactive: interactive.html
   tsggplot: tsggplot.html
-last_built: 2026-12-12T18:37Z
+last_built: 2026-12-14T09:28Z
 urls:
   reference: https://timothymerlin.github.io/tsggplot/reference
   article: https://timothymerlin.github.io/tsggplot/articles
