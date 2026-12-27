@@ -1,3 +1,23 @@
+#' Restrict the bounds of a ci level to the periods that both of them cover
+#'
+#' @param bounds list of xts lb and ub
+#' @noRd
+align_ci_bounds <- function(bounds) {
+  if (is.null(bounds$lb) || is.null(bounds$ub)) {
+    return(bounds)
+  }
+  lb_time <- as.numeric(xts::.index(bounds$lb))
+  ub_time <- as.numeric(xts::.index(bounds$ub))
+  if (!identical(lb_time, ub_time)) {
+    if (!any(lb_time %in% ub_time)) {
+      stop("`lb` and `ub` of a confidence interval have no periods in common.", call. = FALSE)
+    }
+    bounds$lb <- bounds$lb[lb_time %in% ub_time]
+    bounds$ub <- bounds$ub[ub_time %in% lb_time]
+  }
+  bounds
+}
+
 #' @importFrom ggplot2 aes geom_polygon scale_fill_manual .data
 draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left") {
   if (!is.null(ci)) {

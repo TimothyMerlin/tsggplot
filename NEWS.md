@@ -5,6 +5,8 @@
   band charts they are drawn in front of the bars or areas.
 * Confidence bands no longer add a dark box to the legend keys of other series.
 * Confidence bands are no longer drawn across periods with missing bounds.
+* Lower and upper bounds that cover different periods are drawn for the periods
+  they share, which used to be an error or match the wrong periods.
 * A right-axis series can have several confidence levels in a line chart,
   which used to be an error.
 * `tsggplotly()` converts confidence bands in bar and band charts too, names

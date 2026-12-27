@@ -1,3 +1,17 @@
+test_that("confidence bands match lower and upper bounds by period", {
+  x <- ts(1:8, start = c(2020, 1), frequency = 4)
+  late <- window(x + 1, start = c(2021, 1))
+  p <- tsggplot(list(a = x), ci = list(a = list("80" = list(lb = x - 1, ub = late))))
+  band <- ggplot2::ggplot_build(p)$data[[1]]
+  expect_equal(band$y, c(4:7, 9:6))
+
+  early <- window(x - 1, end = c(2020, 4))
+  expect_error(
+    tsggplot(list(a = x), ci = list(a = list("80" = list(lb = early, ub = late)))),
+    "no periods in common"
+  )
+})
+
 test_that("tsggplot sets custom labels correctly", {
   tsl <- list(AirPassengers = AirPassengers, JohnsonJohnson = JohnsonJohnson)
   labs <- list(

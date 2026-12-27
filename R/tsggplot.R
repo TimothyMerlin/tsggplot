@@ -416,7 +416,7 @@ tsggplot.list <- function(...,
   if (!is.null(ci)) {
     ci <- lapply(ci, function(x) {
       lapply(x, function(y) {
-        lapply(y, xts::as.xts)
+        align_ci_bounds(lapply(y, xts::as.xts))
       })
     })
   }
