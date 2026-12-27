@@ -5,7 +5,11 @@
 #' @param ... multiple objects of class ts or a list of time series. All objects
 #'        passed through the ... parameter relate to the standard left y-axis.
 #' @param tsr list of time series objects of class ts.
-#' @param ci list of confidence intervals for time series
+#' @param ci list of confidence intervals for time series, drawn as bands
+#'        around lines and as whiskers on single and grouped bars. Ignored with
+#'        a warning for stacked bars. Only periods that have both a lower and
+#'        an upper bound are drawn. If a bar series and a \code{tsr} series
+#'        have the same name, the interval is drawn for the latter.
 #' @param left_as_bar logical should the series that relate to the left bar be
 #'        drawn as (stacked) bar charts?
 #' @param group_bar_chart logical should a bar chart be grouped instead of
@@ -89,6 +93,15 @@
 #'     lb = fc$pred - 1.96 * fc$se,
 #'     ub = fc$pred + 1.96 * fc$se
 #'   )))
+#' )
+#'
+#' # the same as whiskers on bars
+#' tsggplot(list(Forecast = fc$pred),
+#'   ci = list(Forecast = list("95" = list(
+#'     lb = fc$pred - 1.96 * fc$se,
+#'     ub = fc$pred + 1.96 * fc$se
+#'   ))),
+#'   left_as_bar = TRUE
 #' )
 #'
 #' # it is a ggplot object, so ggplot2 layers can be added
@@ -458,18 +471,8 @@ tsggplot.list <- function(...,
   theme$NA_continue_line <- expand_param(theme, "NA_continue_line")
   theme$ci_colors <- expand_param(theme, "ci_colors")
 
-  if (left_as_bar && relative_bar_chart) {
-    # Normalize ts
-    if (group_bar_chart) {
-      m <- Reduce("max", tsl)
-    } else {
-      sums <- Reduce("+", tsl)
-      m <- max(sums)
-    }
-    tsl <- lapply(tsl, "/", m)
-  }
-
-  # Set default names for legend if none provided
+  # Set default names for legend if none provided. Has to come before anything
+  # that looks up a series' ci by name.
   right_name_start <- 0
   if (is.null(names(tsl))) {
     names(tsl) <- paste0("series_", seq_along(tsl))
@@ -482,6 +485,37 @@ tsggplot.list <- function(...,
       tsr <- list(tsr)
       names(tsr) <- paste0("series_", right_name_start + 1)
     }
+  }
+
+  # Series whose ci belongs to bars. If a right-axis series has the same name,
+  # the ci is that one's: its values would be on the wrong scale here.
+  bar_ci_names <- if (left_as_bar) setdiff(intersect(names(ci), names(tsl)), names(tsr))
+
+  if (left_as_bar && relative_bar_chart) {
+    # Normalize ts
+    if (group_bar_chart) {
+      m <- max(unlist(tsl), na.rm = TRUE)
+    } else {
+      sums <- Reduce("+", tsl)
+      m <- max(sums, na.rm = TRUE)
+    }
+    tsl <- lapply(tsl, "/", m)
+    ci[bar_ci_names] <- lapply(ci[bar_ci_names], function(levels) {
+      lapply(levels, function(bounds) lapply(bounds, "/", m))
+    })
+  }
+
+  # Whiskers on the segments of a stacked bar would depend on the segments
+  # below them, so they're only drawn for single and grouped bars
+  if (!group_bar_chart && length(tsl) > 1 && length(bar_ci_names) > 0) {
+    warning(
+      "`ci` is ignored for stacked bars: ",
+      paste(bar_ci_names, collapse = ", "),
+      ". Use `group_bar_chart = TRUE` to draw it as whiskers.",
+      call. = FALSE
+    )
+    ci <- ci[!names(ci) %in% bar_ci_names]
+    bar_ci_names <- NULL
   }
 
   if (left_as_bar || left_as_band) {
@@ -501,12 +535,15 @@ tsggplot.list <- function(...,
       tsl_r <- c(min(ranges[1, ]), max(ranges[2, ]))
     } else {
       # tsmat is still a single ts
-      tsl_r <- range(tsmat)
+      tsl_r <- range(tsmat, na.rm = TRUE)
     }
 
-    # Ensure 0 is part of the range when plotting bars
-    tsl_r[1] <- min(tsl_r[1], 0)
-    tsl_r[2] <- max(0, tsl_r[2])
+    # Ensure 0 and any whiskers are part of the range when plotting bars.
+    # Open ends (infinite bounds) are drawn up to the edge of the panel.
+    whisker_r <- as.numeric(unlist(ci[bar_ci_names]))
+    whisker_r <- whisker_r[is.finite(whisker_r)]
+    tsl_r[1] <- min(tsl_r[1], 0, whisker_r)
+    tsl_r[2] <- max(0, tsl_r[2], whisker_r)
   } else {
     # Determine range of tsl plus any potential confidence bands
     tsl_r <- range(as.numeric(unlist(c(tsl, ci[names(tsl)]))), na.rm = TRUE)
@@ -708,6 +745,13 @@ tsggplot.list <- function(...,
     theme_args$legend.spacing.x <- unit(2, "cm")
   }
 
+  if (length(bar_ci_names) > 0 && is.null(theme_args$legend.box)) {
+    # The whiskers' legend is one more guide-box, and next to the others the
+    # legend easily gets wider than the plot. Give each a row of its own.
+    theme_args$legend.box <- "vertical"
+    if (is.null(theme_args$legend.spacing.y)) theme_args$legend.spacing.y <- unit(0, "cm")
+  }
+
   if (!inherits(theme$axis.line.y, "element_blank")) {
     # If the y-axis line theme is not identical to the default ggplot2
     # element_line
@@ -861,6 +905,7 @@ tsggplot.list <- function(...,
     }
   }
 
+  ci_bars <- ci[bar_ci_names]
   if (left_as_bar) {
     ## draw barplot
     p <- draw_tsggplot_bars(p, tsl,
@@ -868,6 +913,19 @@ tsggplot.list <- function(...,
       theme = theme,
       use_date_scale = use_date_scale
     )
+    if (length(ci_bars) > 0) {
+      # right after the bars' legend, see the guides at the end
+      guide_args <- list(ncol = theme$legend_col, order = 2)
+      if (!is.null(tsr) && !isTRUE(theme$legend_all_left)) {
+        guide_args$position <- "bottom"
+      }
+      p <- draw_tsggplot_bar_ci(p, ci_bars, tsl, theme,
+        y_range = left_y$y_range,
+        use_date_scale = use_date_scale,
+        as_datetime = global_x$dominant_freq == "hourly",
+        guide_args = guide_args
+      )
+    }
     if (theme$sum_as_line) {
       reduced <- Reduce("+", tsl)
       p <- draw_sum_as_ggline(p, reduced, theme, use_date_scale = use_date_scale)
@@ -1153,7 +1211,8 @@ tsggplot.list <- function(...,
         )
       } else {
         p <- p + guides(
-          fill = guide_legend(ncol = theme$legend_col),
+          # before the whiskers' legend, 0 is ggplot2's default order
+          fill = guide_legend(ncol = theme$legend_col, order = if (length(ci_bars) > 0) 1 else 0),
           color = guide_legend(ncol = theme$legend_col, override.aes = list(fill = NA))
         )
       }

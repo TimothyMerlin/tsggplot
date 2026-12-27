@@ -1,5 +1,9 @@
 # tsggplot (development version)
 
+* `ci` is drawn as whiskers on single and grouped bars, styled by the new
+  theme options `ci_bar_color`, `ci_bar_linewidth` and `ci_bar_width`. For
+  stacked bars it is ignored with a warning, instead of silently (#2).
+
 * Confidence bands of right-axis series are drawn on the right axis' scale,
   next to their series, instead of on the left axis' scale (#1). In bar and
   band charts they are drawn in front of the bars or areas.

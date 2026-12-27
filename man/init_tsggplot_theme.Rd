@@ -48,6 +48,9 @@ init_tsggplot_theme(
   bar_fill_color = palette_series,
   bar_gap = 0.1,
   ci_alpha = "44",
+  ci_bar_color = palette_grey[["dark"]],
+  ci_bar_linewidth = 0.8,
+  ci_bar_width = 0.3,
   ci_colors = line_colors,
   ci_legend_label = "\%ci_value\%\% ci for \%series\%",
   fill_up_start = FALSE,
@@ -219,6 +222,16 @@ bar. Has no effect on stacked bar charts. Defaults to 0.1.}
 
 \item{ci_alpha}{Numeric 0-255, numeric 0-1 or hex 00-FF, transparency of
 the confidence interval bands}
+
+\item{ci_bar_color}{character color of the whiskers that show the
+confidence intervals of bars. Defaults to "#333333".}
+
+\item{ci_bar_linewidth}{numeric line width of the whiskers. With several
+confidence levels, the narrowest interval has this width and wider ones are
+thinner. Defaults to 0.8.}
+
+\item{ci_bar_width}{numeric width of the whiskers' caps, as a fraction of
+the bar width. Defaults to 0.3.}
 
 \item{ci_colors}{Named colors or hex values Colors of the confidence
 interval bands. Defaults to \code{line_colors}.}

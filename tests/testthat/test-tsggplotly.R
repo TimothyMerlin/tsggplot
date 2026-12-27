@@ -654,8 +654,7 @@ test_that("tsggplotly converts confidence bands on either axis (#1)", {
       traces <- built$x$data
       nms <- vapply(traces, function(d) d$name %||% "", character(1))
 
-      # ci of a bar series isn't drawn (#2)
-      bands <- c(if (!isTRUE(args$left_as_bar)) "90% ci for Growth", "90% ci for Level")
+      bands <- c("90% ci for Growth", "90% ci for Level")
       expect_setequal(nms[nzchar(nms)], c(bands, "Growth", "Level"))
 
       band <- traces[[which(nms == "90% ci for Level")]]
@@ -767,7 +766,8 @@ test_that("right-axis bands are drawn over bars and areas, in distinct colours (
 
     traces <- plotly::plotly_build(tsggplotly(p))$x$data
     nms <- vapply(traces, function(d) d$name %||% "", character(1))
-    is_ci <- grepl("ci for", nms)
+    # whiskers, not bands, on bars
+    is_ci <- if (isTRUE(args$left_as_bar)) grepl("ci for Level", nms) else grepl("ci for", nms)
     expect_false(anyDuplicated(vapply(traces[is_ci], `[[`, character(1), "fillcolor")) > 0)
     expect_lt(max(grep("ci for Level", nms)), which(nms == "Level"))
 

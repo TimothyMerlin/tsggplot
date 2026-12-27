@@ -1,0 +1,238 @@
+gr <- ts(c(1, 3, 2, -4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+co <- ts(c(2, 1, 3, 1, -1, 2, 2, 4), start = c(2020, 1), frequency = 4)
+levels_of <- function(x) {
+  list("80" = list(lb = x - 1, ub = x + 1), "95" = list(lb = x - 2, ub = x + 5))
+}
+
+# built layer data of a plot's bars and, by level, of its whiskers
+built_layers <- function(p) {
+  b <- ggplot2::ggplot_build(p)
+  is_bar <- vapply(p$layers, function(l) inherits(l$geom, "GeomCol"), logical(1))
+  is_whisker <- vapply(p$layers, function(l) inherits(l$geom, "GeomErrorbar"), logical(1))
+  level <- vapply(p$layers[is_whisker], function(l) l$data$level[1], character(1))
+  list(
+    bars = b$data[is_bar][[1]],
+    whiskers = setNames(b$data[is_whisker], level),
+    y_range = b$layout$panel_params[[1]]$y.range
+  )
+}
+
+test_that("ci of a bar series is drawn as nested whiskers centred on the bars (#2)", {
+  p <- tsggplot(list(Growth = gr), ci = list(Growth = levels_of(gr)), left_as_bar = TRUE)
+  b <- built_layers(p)
+
+  # wide interval first, so the narrow, thicker one is drawn over it
+  expect_named(b$whiskers, c("95", "80"))
+  expect_lt(b$whiskers[["95"]]$linewidth[1], b$whiskers[["80"]]$linewidth[1])
+
+  w <- b$whiskers[["95"]]
+  expect_equal(w$x, (b$bars$xmin + b$bars$xmax) / 2)
+  expect_equal(w$ymin, as.numeric(gr - 2))
+  expect_equal(w$ymax, as.numeric(gr + 5))
+  expect_equal(w$xmax - w$xmin, 0.3 * (b$bars$xmax - b$bars$xmin))
+
+  # not clipped
+  expect_lte(b$y_range[1], min(gr - 2))
+  expect_gte(b$y_range[2], max(gr + 5))
+})
+
+test_that("whiskers of grouped bars follow the dodged bars (#2)", {
+  ci <- list(Growth = levels_of(gr), Consumption = levels_of(co))
+  p <- tsggplot(list(Growth = gr, Consumption = co), ci = ci, left_as_bar = TRUE, group_bar_chart = TRUE)
+  b <- built_layers(p)
+
+  bars <- b$bars[order(b$bars$xmin), ]
+  w <- b$whiskers[["80"]][order(b$whiskers[["80"]]$x), ]
+  expect_equal(w$x, (bars$xmin + bars$xmax) / 2)
+  expect_equal((w$ymin + w$ymax) / 2, bars$y)
+
+  # one legend entry per level, which names the series if not all have it
+  expect_equal(p$scales$get_scales("linewidth")$labels, c("80% ci", "95% ci"))
+  ci$Consumption[["95"]] <- NULL
+  p <- tsggplot(list(Growth = gr, Consumption = co), ci = ci, left_as_bar = TRUE, group_bar_chart = TRUE)
+  expect_equal(p$scales$get_scales("linewidth")$labels, c("80% ci", "95% ci for Growth"))
+})
+
+test_that("ci of unnamed series is matched by their default names (#2)", {
+  ci <- list(series_1 = levels_of(gr), series_2 = levels_of(co))
+  expect_warning(
+    p <- tsggplot(gr, co, ci = ci, left_as_bar = TRUE),
+    "ignored for stacked bars: series_1, series_2"
+  )
+  expect_length(built_layers(p)$whiskers, 0)
+
+  p <- tsggplot(gr, ci = ci[1], left_as_bar = TRUE, relative_bar_chart = TRUE)
+  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(gr))
+})
+
+test_that("ci of a name used on both axes is the right-axis series' (#2)", {
+  tsr <- list(GDP = gr + 100)
+  with_ci <- tsggplot(list(GDP = gr), tsr = tsr, ci = list(GDP = levels_of(gr + 100)), left_as_bar = TRUE)
+  expect_length(built_layers(with_ci)$whiskers, 0)
+  # still the bars' scale, not that of the values around 100
+  expect_lt(built_layers(with_ci)$y_range[2], 10)
+
+  sides <- function(p) unlist(lapply(unname(p$layers), function(l) attr(l$data, "tsggplot_ci")))
+  expect_equal(sides(with_ci), c("right", "right"))
+  expect_no_warning(
+    p <- tsggplot(list(GDP = gr, Other = co), tsr = tsr, ci = list(GDP = levels_of(gr + 100)), left_as_bar = TRUE)
+  )
+  expect_equal(sides(p), c("right", "right"))
+})
+
+test_that("a missing value doesn't cut off the other bars (#2)", {
+  x <- ts(c(10, NA, 100, 50), start = c(2020, 1), frequency = 4)
+  bounds <- list(lb = x - 2, ub = x + 2)
+  bounds$lb[3] <- NA
+  p <- tsggplot(list(a = x), ci = list(a = list("90" = bounds)), left_as_bar = TRUE)
+  expect_gte(suppressWarnings(built_layers(p))$y_range[2], 100)
+})
+
+test_that("levels are ordered within the series that share them (#2)", {
+  ci <- list(
+    Growth = levels_of(gr),
+    Consumption = list("80" = list(lb = co - 20, ub = co + 20))
+  )
+  p <- tsggplot(list(Growth = gr, Consumption = co), ci = ci, left_as_bar = TRUE, group_bar_chart = TRUE)
+  b <- built_layers(p)
+  expect_named(b$whiskers, c("95", "80"))
+  expect_lt(b$whiskers[["95"]]$linewidth[1], b$whiskers[["80"]]$linewidth[1])
+
+  # no series has both 50 and 99, 95 links them
+  whiskers <- data.frame(
+    lb = 0, ub = c(30, 60, 1, 2),
+    level = c("50", "95", "95", "99"), series = c("a", "a", "b", "b")
+  )
+  expect_equal(order_ci_levels(whiskers), c("99", "95", "50"))
+})
+
+test_that("levels without a name or with the same name are all drawn (#2)", {
+  ci <- list(Growth = unname(levels_of(gr)))
+  p <- tsggplot(list(Growth = gr), ci = ci, left_as_bar = TRUE)
+  b <- built_layers(p)
+  expect_length(b$whiskers, 2)
+  expect_equal(b$whiskers[[1]]$ymax, as.numeric(gr + 5))
+  expect_equal(b$whiskers[[2]]$ymax, as.numeric(gr + 1))
+  expect_equal(p$scales$get_scales("linewidth")$labels, rep("% ci for Growth", 2))
+
+  names(ci$Growth) <- c("x", "x")
+  p <- tsggplot(list(Growth = gr), ci = ci, left_as_bar = TRUE)
+  expect_equal(unname(vapply(built_layers(p)$whiskers, function(w) w$ymax[1], numeric(1))), c(6, 2))
+})
+
+test_that("whiskers of daily bars next to hourly ones are on the bars (#2)", {
+  hourly <- xts::xts(1:72, as.POSIXct("2024-01-01", tz = "UTC") + 3600 * (0:71))
+  daily <- xts::xts(c(5, 6, 7), as.Date("2024-01-01") + 0:2)
+  p <- tsggplot(list(H = hourly, D = daily),
+    ci = list(D = list("80" = list(lb = daily - 1, ub = daily + 1))),
+    left_as_bar = TRUE, group_bar_chart = TRUE
+  )
+  b <- built_layers(p)
+  bars <- b$bars[b$bars$group == 2, ]
+  expect_equal(as.numeric(b$whiskers[["80"]]$x), as.numeric(bars$xmin + bars$xmax) / 2)
+})
+
+test_that("bounds are matched by period, for whiskers and bands (#2)", {
+  late <- window(gr + 1, start = c(2021, 1))
+  ci <- list(Growth = list("80" = list(lb = gr - 1, ub = late)))
+  w <- built_layers(tsggplot(list(Growth = gr), ci = ci, left_as_bar = TRUE))$whiskers[["80"]]
+  expect_equal(w$ymin, as.numeric(gr - 1)[5:8])
+  expect_equal(w$ymax, as.numeric(late))
+
+  band <- ggplot2::ggplot_build(tsggplot(list(Growth = gr), ci = ci))$data[[1]]
+  expect_equal(band$y, c(as.numeric(gr - 1)[5:8], rev(as.numeric(late))))
+
+  ci$Growth[["80"]]$lb <- window(gr, end = c(2020, 4))
+  expect_error(tsggplot(list(Growth = gr), ci = ci), "no periods in common")
+})
+
+test_that("whiskers with an open end leave the panel (#2)", {
+  ci <- list(Growth = list("95" = list(lb = gr - Inf, ub = gr + 1)))
+  p <- tsggplot(list(Growth = gr), ci = ci, left_as_bar = TRUE)
+  b <- built_layers(p)
+  expect_true(all(is.finite(b$y_range)))
+  expect_true(all(b$whiskers[["95"]]$ymin < b$y_range[1]))
+  expect_equal(b$whiskers[["95"]]$ymax, as.numeric(gr + 1))
+  expect_no_warning(plotly::plotly_build(tsggplotly(p)))
+})
+
+test_that("the legend with whiskers fits below the plot (#2)", {
+  grDevices::pdf(NULL, width = 7, height = 4)
+  on.exit(grDevices::dev.off())
+  legend_width <- function(p) {
+    grob <- ggplot2::ggplotGrob(p)
+    box <- grob$grobs[[which(grob$layout$name == "guide-box-bottom")]]
+    # the boxes are what must fit, the table around them spans the plot
+    boxes <- box$grobs[box$layout$name == "guides"]
+    max(vapply(boxes, function(g) grid::convertWidth(sum(g$widths), "in", valueOnly = TRUE), numeric(1)))
+  }
+  countries <- c("Switzerland", "Germany", "France", "Italy", "Austria")
+  x <- setNames(rep(list(gr), 5), countries)
+  p <- tsggplot(x, ci = lapply(x, levels_of), left_as_bar = TRUE, group_bar_chart = TRUE)
+  expect_equal(p$theme$legend.box, "vertical")
+  expect_lt(legend_width(p), 7)
+
+  p <- tsggplot(list(Growth = gr),
+    tsr = list(Level = co + 100), left_as_bar = TRUE,
+    ci = list(Growth = levels_of(gr), Level = levels_of(co + 100))
+  )
+  expect_equal(p$theme$legend.box, "vertical")
+  expect_lt(legend_width(p), 7)
+})
+
+test_that("whiskers handle ci for part of the bars, missing bounds and dates (#2)", {
+  part <- lapply(list(lb = gr - 1, ub = gr + 1), window, start = c(2021, 1))
+  part$lb[2] <- NA
+  p <- tsggplot(list(Growth = gr), ci = list(Growth = list("90" = part)), left_as_bar = TRUE)
+  expect_no_warning(b <- built_layers(p))
+  centres <- (b$bars$xmin + b$bars$xmax) / 2
+  expect_equal(b$whiskers[["90"]]$x, centres[c(5, 7, 8)])
+
+  daily <- xts::xts(c(1, 3, 2, 4, 2), as.Date("2022-01-03") + 0:4)
+  p <- tsggplot(list(D = daily), ci = list(D = levels_of(daily)), left_as_bar = TRUE)
+  b <- built_layers(p)
+  expect_equal(as.numeric(b$whiskers[["80"]]$x), as.numeric(b$bars$xmin + b$bars$xmax) / 2)
+  expect_no_warning(plotly::plotly_build(tsggplotly(p)))
+})
+
+test_that("whiskers are rescaled in relative bar charts (#2)", {
+  p <- tsggplot(list(Growth = gr), ci = list(Growth = levels_of(gr)), left_as_bar = TRUE, relative_bar_chart = TRUE)
+  b <- built_layers(p)
+  expect_equal(b$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(gr))
+})
+
+test_that("ci of stacked bars is ignored with one warning (#2)", {
+  ci <- list(Growth = levels_of(gr), Level = levels_of(co + 100))
+  warnings <- testthat::capture_warnings(
+    p <- tsggplot(list(Growth = gr, Consumption = co),
+      tsr = list(Level = co + 100), ci = ci, left_as_bar = TRUE,
+      theme = init_tsggplot_theme(sum_as_line = TRUE)
+    )
+  )
+  expect_length(warnings, 1)
+  expect_match(warnings, "ignored for stacked bars: Growth", fixed = TRUE)
+  expect_length(built_layers(p)$whiskers, 0)
+})
+
+test_that("tsggplotly converts whiskers to paths that match the static ones (#2)", {
+  theme <- init_tsggplot_theme(sum_as_line = TRUE, ci_bar_color = "red")
+  for (tsr in list(NULL, list(Level = co + 100))) {
+    for (mode in c("thin", "auto")) {
+      p <- tsggplot(list(Growth = gr), tsr = tsr, ci = list(Growth = levels_of(gr)), left_as_bar = TRUE, theme = theme)
+      expect_no_warning(built <- plotly::plotly_build(tsggplotly(p, x_tick_mode = mode)))
+      traces <- built$x$data
+      nms <- vapply(traces, function(d) d$name %||% "", character(1))
+      expect_setequal(nms[nzchar(nms)], c("80% ci for Growth", "95% ci for Growth", "Growth", "sum", names(tsr)))
+
+      w <- traces[[which(nms == "95% ci for Growth")]]
+      expect_equal(range(as.numeric(w$y), na.rm = TRUE), c(min(gr - 2), max(gr + 5)))
+      expect_equal(w$line$color, "rgba(255,0,0,1)")
+      expect_equal(w$hoverinfo, "skip")
+      expect_true(w$showlegend)
+      if (mode == "thin") {
+        static <- built_layers(p)$whiskers[["95"]]
+        expect_equal(range(as.numeric(w$x), na.rm = TRUE), c(min(static$xmin), max(static$xmax)))
+      }
+    }
+  }
+})
