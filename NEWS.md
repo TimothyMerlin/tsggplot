@@ -1,7 +1,10 @@
 # tsggplot (development version)
 
 * Confidence bands of right-axis series are drawn on the right axis' scale,
-  next to their series, instead of on the left axis' scale (#1).
+  next to their series, instead of on the left axis' scale (#1). In bar and
+  band charts they are drawn in front of the bars or areas.
+* Confidence bands no longer add a dark box to the legend keys of other series.
+* Confidence bands are no longer drawn across periods with missing bounds.
 * A right-axis series can have several confidence levels in a line chart,
   which used to be an error.
 * `tsggplotly()` converts confidence bands in bar and band charts too, names

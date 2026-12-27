@@ -850,6 +850,11 @@ tsggplot.list <- function(...,
         lapply(bounds, scale, right_min, right_max, left_min, left_max)
       })
     })
+    # Colours start at the first right-axis line's, or after those the left
+    # bands use, if they have more levels than there are left-axis lines
+    n_left_colors <- max(if (band_or_bar_fill) 0 else length(tsl), sum(lengths(ci_left)))
+    n_colors <- length(theme$ci_colors)
+    tt_r$ci_colors <- theme$ci_colors[(n_left_colors + seq_len(sum(lengths(ci_right))) - 1) %% n_colors + 1]
     p <- draw_tsggplot_ci(p, ci_right, tt_r, use_date_scale = use_date_scale, side = "right")
     if (band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()
@@ -907,6 +912,14 @@ tsggplot.list <- function(...,
   if (!is.null(tsr)) {
     # Apply the scaling function to the secondary data
     scaled_tsr <- lapply(tsr, scale, right_min, right_max, left_min, left_max)
+
+    if (band_or_bar_fill) {
+      # Opaque bars/areas would cover the right-axis bands. Only the layers
+      # are moved: adding the bands after the bars would make ggnewscale
+      # rename the bars' geom, which ggplotly() can't convert.
+      is_right_ci <- vapply(p$layers, function(l) identical(attr(l$data, "tsggplot_ci"), "right"), logical(1))
+      p$layers <- c(p$layers[!is_right_ci], p$layers[is_right_ci])
+    }
 
     # Add `tsr` as secondary time series
     p <- draw_tsggplot_lines(p, scaled_tsr, theme = tt_r, bandplot = FALSE, true_values = tsr, use_date_scale = use_date_scale)

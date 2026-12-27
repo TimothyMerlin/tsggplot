@@ -665,6 +665,7 @@ test_that("tsggplotly converts confidence bands on either axis (#1)", {
       static_band <- static$data[[max(which(is_ci))]]
       y <- as.numeric(band$y)
       expect_equal(y[seq_len(nrow(static_band))], static_band$y)
+      expect_length(unique(static_band$fill), 1)
       expect_false(anyNA(static_band$fill))
       expect_equal(band$fill, "toself")
       expect_equal(band$hoverinfo, "skip")
@@ -676,6 +677,105 @@ test_that("tsggplotly converts confidence bands on either axis (#1)", {
         expect_true(all(legends[nms %in% c("Level", "90% ci for Level")] == "legend2"))
         expect_true(all(legends[nms %in% c("Growth", "90% ci for Growth")] == "legend"))
       }
+    }
+  }
+})
+
+test_that("tsggplotly places confidence bands like ggplotly() places the series (#1)", {
+  gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+  make_ci <- function(x, d = 1) list(Growth = list("90" = list(lb = x - d, ub = x + d)))
+  build <- function(p, ...) plotly::plotly_build(tsggplotly(p, ...))
+  bands <- function(b, label = "90% ci for Growth") {
+    Filter(function(d) identical(d$name, label) && identical(d$fill, "toself"), b$x$data)
+  }
+
+  # real dates, like the series
+  daily <- xts::xts(sin(1:60) + 5, as.Date("2022-01-03") + 0:59)
+  b <- build(tsggplot(list(Growth = daily), ci = make_ci(daily)), dynamicTicks = TRUE)
+  # drawn mid-day, like the series
+  expect_equal(range(as.Date(bands(b)[[1]]$x)), as.Date("2022-01-03") + c(0, 59) + 0.5)
+
+  # hourly and daily series share a datetime axis
+  hourly <- xts::xts(1:240, as.POSIXct("2022-01-03", tz = "UTC") + 3600 * 0:239)
+  d10 <- daily[1:10]
+  b <- build(tsggplot(list(Growth = d10, H = hourly), ci = make_ci(d10)))
+  line <- Filter(function(d) identical(d$name, "Growth"), b$x$data)[[1]]
+  expect_equal(range(as.numeric(bands(b)[[1]]$x)), range(as.numeric(line$x)))
+
+  # without an axis line there are no limits, so the band sets the range
+  theme <- init_tsggplot_theme(axis.line.y.left = ggplot2::element_blank())
+  p <- tsggplot(list(Growth = gr), ci = make_ci(gr, 5), theme = theme)
+  expect_equal(
+    build(p)$x$layout$yaxis$range,
+    ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y.range
+  )
+})
+
+test_that("confidence bands aren't drawn across missing bounds (#1)", {
+  gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+  lb <- gr - 1
+  lb[4:5] <- NA
+  p <- tsggplot(list(Growth = gr), ci = list(Growth = list("90" = list(lb = lb, ub = gr + 1))))
+
+  static <- ggplot2::ggplot_build(p)$data[[1]]
+  expect_equal(unname(lengths(split(static$x, static$group))), c(6, 6))
+
+  pieces <- Filter(function(d) identical(d$name, "90% ci for Growth"), plotly::plotly_build(tsggplotly(p))$x$data)
+  expect_length(pieces, 2)
+  expect_lt(max(pieces[[1]]$x), 2020.75)
+  expect_gt(min(pieces[[2]]$x), 2021.25)
+  # one legend entry, which toggles both pieces
+  expect_equal(vapply(pieces, `[[`, logical(1), "showlegend"), c(TRUE, FALSE))
+  expect_equal(pieces[[1]]$legendgroup, pieces[[2]]$legendgroup)
+})
+
+test_that("tsggplotly keeps changes to a band's scale and guide, and its hover off (#1)", {
+  gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+  ci <- list(Growth = list("90" = list(lb = gr - 1, ub = gr + 1)))
+  band <- function(p) {
+    Filter(function(d) identical(d$fill, "toself"), plotly::plotly_build(tsggplotly(p))$x$data)[[1]]
+  }
+  p <- tsggplot(list(Growth = gr), ci = ci)
+
+  red <- band(suppressMessages(p + ggplot2::scale_fill_manual(values = "red", labels = "my band")))
+  expect_equal(red$name, "my band")
+  expect_equal(red$fillcolor, "rgba(255,0,0,1)")
+
+  expect_true(band(p)$showlegend)
+  expect_false(band(p + ggplot2::guides(fill = "none"))$showlegend)
+
+  # a label like the series' name, and as many points as the series
+  ci$Growth[["90"]] <- lapply(ci$Growth[["90"]], function(x) replace(x, 1:4, NA))
+  theme <- init_tsggplot_theme(ci_legend_label = "%series%")
+  expect_equal(band(tsggplot(list(Growth = gr), ci = ci, theme = theme))$hoverinfo, "skip")
+})
+
+test_that("right-axis bands are drawn over bars and areas, in distinct colours (#1)", {
+  gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+  lvl <- gr + 100
+  levels <- function(x) {
+    list("80" = list(lb = x - 1, ub = x + 1), "95" = list(lb = x - 2, ub = x + 2))
+  }
+  ci <- list(Growth = levels(gr), Level = levels(lvl))
+
+  for (args in list(list(), list(left_as_bar = TRUE), list(left_as_band = TRUE))) {
+    p <- do.call(tsggplot, c(list(list(Growth = gr), tsr = list(Level = lvl), ci = ci), args))
+    # TRUE would draw the bands' key over the bars' and lines' legend keys
+    for (l in p$layers) {
+      if (!is.null(attr(l$data, "tsggplot_ci"))) expect_identical(l$show.legend, NA)
+    }
+
+    traces <- plotly::plotly_build(tsggplotly(p))$x$data
+    nms <- vapply(traces, function(d) d$name %||% "", character(1))
+    is_ci <- grepl("ci for", nms)
+    expect_false(anyDuplicated(vapply(traces[is_ci], `[[`, character(1), "fillcolor")) > 0)
+    expect_lt(max(grep("ci for Level", nms)), which(nms == "Level"))
+
+    if (length(args) > 0) {
+      expect_gt(min(grep("ci for Level", nms)), which(nms == "Growth"))
+      side <- vapply(p$layers, function(l) attr(l$data, "tsggplot_ci") %||% "", character(1))
+      is_left <- vapply(p$layers, function(l) inherits(l$geom, c("GeomCol", "GeomRibbon")), logical(1))
+      expect_gt(min(which(side == "right")), max(which(is_left)))
     }
   }
 })

@@ -17,8 +17,7 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
     })
 
     ci_colors <- namedColor2Hex(theme$ci_colors, theme$ci_alpha)
-    # the right axis only gets one colour per series, but a series can have
-    # several levels
+    # the theme may have fewer colours than there are levels
     ci_colors <- rep_len(ci_colors, max(length(ci_colors), sum(lengths(ci))))
 
     group_ids <- character()
@@ -37,17 +36,21 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
         group_id <- interaction(ci_series_i, ci_level_i, drop = TRUE)
         group_ids <- c(group_ids, as.character(group_id))
 
-        ci_df <- data.frame(
-          x = c(xx, rev(xx)),
-          y = c(yy_low, rev(yy_high)),
-          group = group_id
-        )
-        # tsggplotly() draws the band from this instead of converting the layer
-        attr(ci_df, "tsggplot_ci") <- list(
-          label = ci_names[[ci_series_i]][ci_level_i],
-          fill = unname(ci_colors[length(group_ids)]),
-          side = side
-        )
+        # One outline per run of non-missing bounds, so that the band isn't
+        # drawn across periods that have none
+        has_ci <- !is.na(yy_low) & !is.na(yy_high)
+        if (!any(has_ci)) next
+        run <- cumsum(c(TRUE, diff(has_ci) != 0))
+        ci_df <- do.call(rbind, lapply(unname(split(which(has_ci), run[has_ci])), function(i) {
+          data.frame(
+            x = c(xx[i], rev(xx[i])),
+            y = c(yy_low[i], rev(yy_high[i])),
+            group = group_id,
+            run = run[i[1]]
+          )
+        }))
+        # lets tsggplot() and tsggplotly() find the band's layer
+        attr(ci_df, "tsggplot_ci") <- side
 
         p <- p +
           geom_polygon(
@@ -55,10 +58,12 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
             aes(
               x = .data$x,
               y = .data$y,
-              group = .data$group,
+              group = .data$run,
               fill = .data$group
             ),
-            show.legend = TRUE
+            # only in the band's own legend: TRUE would also draw its (dark,
+            # unmapped) key over those of the bars and lines
+            show.legend = NA
           )
       }
     }
