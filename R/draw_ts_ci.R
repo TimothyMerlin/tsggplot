@@ -1,5 +1,5 @@
 #' @importFrom ggplot2 aes geom_polygon scale_fill_manual .data
-draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE) {
+draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left") {
   if (!is.null(ci)) {
     ci_names <- lapply(names(ci), function(x) {
       y <- gsub("%series%", x, theme$ci_legend_label)
@@ -17,6 +17,9 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE) {
     })
 
     ci_colors <- namedColor2Hex(theme$ci_colors, theme$ci_alpha)
+    # the right axis only gets one colour per series, but a series can have
+    # several levels
+    ci_colors <- rep_len(ci_colors, max(length(ci_colors), sum(lengths(ci))))
 
     group_ids <- character()
 
@@ -38,6 +41,12 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE) {
           x = c(xx, rev(xx)),
           y = c(yy_low, rev(yy_high)),
           group = group_id
+        )
+        # tsggplotly() draws the band from this instead of converting the layer
+        attr(ci_df, "tsggplot_ci") <- list(
+          label = ci_names[[ci_series_i]][ci_level_i],
+          fill = unname(ci_colors[length(group_ids)]),
+          side = side
         )
 
         p <- p +

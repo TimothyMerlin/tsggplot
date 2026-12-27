@@ -639,6 +639,47 @@ test_that("tsggplotly draws the highlight window as a shape below the traces", {
   expect_match(as.character(s_auto$x0), "^2022-")
 })
 
+test_that("tsggplotly converts confidence bands on either axis (#1)", {
+  gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+  lvl <- ts(100 + c(1, 2, 4, 3, 5, 6, 5, 7), start = c(2020, 1), frequency = 4)
+  ci <- list(
+    Growth = list("90" = list(lb = gr - 0.5, ub = gr + 0.5)),
+    Level = list("90" = list(lb = lvl - 2, ub = lvl + 2))
+  )
+
+  for (args in list(list(), list(left_as_bar = TRUE), list(left_as_band = TRUE))) {
+    for (mode in c("thin", "auto")) {
+      p <- do.call(tsggplot, c(list(list(Growth = gr), tsr = list(Level = lvl), ci = ci), args))
+      expect_no_warning(built <- plotly::plotly_build(tsggplotly(p, x_tick_mode = mode)))
+      traces <- built$x$data
+      nms <- vapply(traces, function(d) d$name %||% "", character(1))
+
+      # ci of a bar series isn't drawn (#2)
+      bands <- c(if (!isTRUE(args$left_as_bar)) "90% ci for Growth", "90% ci for Level")
+      expect_setequal(nms[nzchar(nms)], c(bands, "Growth", "Level"))
+
+      band <- traces[[which(nms == "90% ci for Level")]]
+      # built after the conversion, which must leave p itself untouched
+      static <- ggplot2::ggplot_build(p)
+      is_ci <- vapply(static$plot$layers, function(l) inherits(l$geom, "GeomPolygon"), logical(1))
+      static_band <- static$data[[max(which(is_ci))]]
+      y <- as.numeric(band$y)
+      expect_equal(y[seq_len(nrow(static_band))], static_band$y)
+      expect_false(anyNA(static_band$fill))
+      expect_equal(band$fill, "toself")
+      expect_equal(band$hoverinfo, "skip")
+
+      # listed with the series of its own axis
+      if (length(args) == 0) {
+        # [[ ]]: d$legend would partial-match legendgroup
+        legends <- vapply(traces, function(d) d[["legend"]] %||% "legend", character(1))
+        expect_true(all(legends[nms %in% c("Level", "90% ci for Level")] == "legend2"))
+        expect_true(all(legends[nms %in% c("Growth", "90% ci for Growth")] == "legend"))
+      }
+    }
+  }
+})
+
 test_that("tsggplotly makes room in the top margin for every title line", {
   x <- ts(rnorm(20), start = c(2010, 1), frequency = 4)
   margin_t <- function(...) {

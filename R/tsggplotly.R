@@ -356,6 +356,37 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     p$layers <- p$layers[!is_hl_layer]
   }
 
+  # ggplotly() can't convert a confidence band once ggnewscale has renamed its
+  # geom (bars, band charts, bands on both axes), and the band's fill scale
+  # garbles the names of all traces ("(Growth,1,NA)"). Taken out here, added
+  # back below as plain filled traces.
+  ci_info <- lapply(p$layers, function(l) attr(l$data, "tsggplot_ci"))
+  is_ci_layer <- !vapply(ci_info, is.null, logical(1))
+  ci_info <- ci_info[is_ci_layer]
+  ci_traces <- Map(function(l, info) {
+    d <- l$data[!is.na(l$data$y), ]
+    list(
+      type = "scatter", mode = "lines",
+      x = as.numeric(d$x), y = d$y,
+      fill = "toself", fillcolor = to_plotly_color(info$fill),
+      line = list(color = "transparent", width = 0),
+      name = info$label, showlegend = TRUE,
+      # y is on the left axis' scale, so meaningless for a right-axis band
+      hoverinfo = "skip",
+      xaxis = "x", yaxis = "y"
+    )
+  }, p$layers[is_ci_layer], ci_info)
+  p$layers <- p$layers[!is_ci_layer]
+  if (any(is_ci_layer)) {
+    # The bands' fill scales would still garble the names. Dropped from a
+    # copy, since the scales list is shared with the caller's plot.
+    used_aes <- unlist(lapply(p$layers, function(l) names(l$mapping)))
+    p$scales <- p$scales$clone()
+    p$scales$scales <- Filter(function(s) {
+      !any(startsWith(s$aesthetics, "fill")) || any(s$aesthetics %in% used_aes)
+    }, p$scales$scales)
+  }
+
   p <- plotly::ggplotly(p, ...)
   p$x$layout <- fix_font_family_aliases(p$x$layout, css_family_aliases)
   p$x$data <- fix_font_family_aliases(p$x$data, css_family_aliases)
@@ -392,6 +423,9 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     qt_line <- if (any(is_tm)) p$x$data[[which(is_tm)[1]]]$line else NULL
     p$x$data <- p$x$data[!is_tm]
   }
+
+  # First, so the bands stay behind the lines
+  p$x$data <- c(unname(ci_traces), p$x$data)
 
   xa <- p$x$layout$xaxis
   if (identical(xa$tickmode, "array") && length(xa$tickvals) > 1) {
@@ -699,8 +733,8 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     )
   }
 
-  # rename legend items
-  for (i in seq_along(p$x$data)) {
+  # rename legend items (the bands, which come first, already have their label)
+  for (i in setdiff(seq_along(p$x$data), seq_along(ci_traces))) {
     name <- p$x$data[[i]]$name
 
     if (!is.null(name)) {
@@ -725,6 +759,7 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     # sum line). Has to run after that cleanup: ggplotly() names a grouped
     # geom's trace (e.g. a bar series) "(a,1)", not the plain series name.
     is_right <- vapply(p$x$data, function(d) !is.null(d$name) && d$name %in% legend_groups$right, logical(1))
+    is_right[seq_along(ci_traces)] <- vapply(ci_info, function(info) info$side == "right", logical(1))
     for (i in which(is_right)) p$x$data[[i]]$legend <- "legend2"
 
     # Both boxes keep the single legend's derived position/style (always
