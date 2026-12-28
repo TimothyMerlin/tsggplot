@@ -749,6 +749,22 @@ test_that("tsggplotly keeps changes to a band's scale and guide, and its hover o
   expect_equal(band(tsggplot(list(Growth = gr), ci = ci, theme = theme))$hoverinfo, "skip")
 })
 
+test_that("bars keep their width in auto tick mode", {
+  day <- 24 * 3600 * 1000
+  hours <- as.POSIXct("2024-01-01", tz = "UTC") + 3600 * 0:5
+  series <- list(
+    list(ts(1:6, start = c(2020, 1), frequency = 4), 365.25 / 4 * day),
+    list(xts::xts(1:6, as.Date("2024-01-01") + 0:5), day),
+    list(xts::xts(1:6, hours), day / 24)
+  )
+  for (s in series) {
+    p <- tsggplot(list(A = s[[1]]), left_as_bar = TRUE)
+    width_of <- function(...) unique(plotly::plotly_build(tsggplotly(p, ...))$x$data[[1]]$width)
+    # a bar is 90% of its period wide
+    expect_equal(as.numeric(width_of(x_tick_mode = "auto"))[1], 0.9 * s[[2]], tolerance = 1e-3)
+  }
+})
+
 test_that("a right-axis band is over an area or bar of the same name (#1)", {
   x <- ts(c(1, 3, 2, 4), start = c(2020, 1), frequency = 4)
   ci <- list(A = list("90" = list(lb = 10 * x - 1, ub = 10 * x + 1)))

@@ -511,9 +511,19 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
       # date parser for what's still an hourly series.
       format_range <- function(d) if (inherits(d, "POSIXct")) format(d, "%Y-%m-%d %H:%M:%S") else as.character(d)
       if (!identical(xa$type, "date")) {
+        # Bars and their whiskers lie within a day, whole dates would move
+        # them and drop the whiskers' caps
+        has_bars <- any(vapply(p$x$data, function(d) identical(d$type, "bar"), logical(1)))
+        to_date <- function(x) {
+          if (has_bars && dominant_freq %in% c("daily", "weekly")) {
+            as.POSIXct(x * 86400, origin = "1970-01-01", tz = "UTC")
+          } else {
+            tsggplotly_numeric_x_to_date(x, dominant_freq)
+          }
+        }
         p$x$layout$xaxis$type <- "date"
         if (!is.null(xa$range)) {
-          p$x$layout$xaxis$range <- format_range(tsggplotly_numeric_x_to_date(xa$range, dominant_freq))
+          p$x$layout$xaxis$range <- format_range(to_date(xa$range))
         }
         for (i in seq_along(p$x$data)) {
           trace_x <- p$x$data[[i]]$x
@@ -527,7 +537,18 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
             # tickvals/ticktext were just cleared above -- keeping the
             # actual Date/POSIXct class avoids that path entirely, and
             # Plotly's own JSON serialization already renders it correctly.
-            p$x$data[[i]]$x <- tsggplotly_numeric_x_to_date(trace_x, dominant_freq)
+            p$x$data[[i]]$x <- to_date(trace_x)
+            # the width of bars is in the unit of x, for dates milliseconds
+            if (is.numeric(p$x$data[[i]]$width)) {
+              days <- if (dominant_freq %in% c("daily", "weekly")) {
+                1
+              } else if (identical(dominant_freq, "hourly")) {
+                1 / 86400
+              } else {
+                365.25
+              }
+              p$x$data[[i]]$width <- p$x$data[[i]]$width * days * 86400 * 1000
+            }
           }
         }
       }

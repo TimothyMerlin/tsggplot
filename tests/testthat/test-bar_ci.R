@@ -146,6 +146,29 @@ test_that("bounds are matched by period, for whiskers and bands (#2)", {
   expect_error(tsggplot(list(Growth = gr), ci = ci), "no periods in common")
 })
 
+test_that("whiskers of daily bars keep their caps in auto tick mode (#2)", {
+  daily <- xts::xts(c(1, 3, 2, 4, 2), as.Date("2022-01-03") + 0:4)
+  p <- tsggplot(list(D = daily), ci = list(D = levels_of(daily)["80"]), left_as_bar = TRUE)
+  traces <- plotly::plotly_build(tsggplotly(p, x_tick_mode = "auto"))$x$data
+  whisker <- as.numeric(traces[[1]]$x)[1:6] / 86400
+  static <- built_layers(p)$whiskers[["80"]]
+  expect_equal(range(whisker), as.numeric(c(static$xmin[1], static$xmax[1])))
+  expect_equal(as.numeric(traces[[2]]$x) / 86400, as.numeric(static$x))
+})
+
+test_that("a missing bound is an error that says where (#2)", {
+  for (bar in c(TRUE, FALSE)) {
+    expect_error(
+      tsggplot(list(Growth = gr), ci = list(Growth = list("95" = list(ub = gr + 1))), left_as_bar = bar),
+      "Level \"95\" of the `ci` for series \"Growth\" has no `lb`"
+    )
+  }
+  expect_error(
+    tsggplot(list(Growth = gr), ci = list(Growth = list(list(lower = gr, upper = gr)))),
+    "Level 1 of the `ci` for series \"Growth\" has no `lb` and no `ub`"
+  )
+})
+
 test_that("whiskers with an open end leave the panel (#2)", {
   ci <- list(Growth = list("95" = list(lb = gr - Inf, ub = gr + 1)))
   p <- tsggplot(list(Growth = gr), ci = ci, left_as_bar = TRUE)

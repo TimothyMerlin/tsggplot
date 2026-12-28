@@ -132,14 +132,35 @@ order_ci_levels <- function(whiskers) {
   ordered
 }
 
+#' Check that all levels of a ci have a lower and an upper bound
+#'
+#' @param ci as passed to tsggplot()
+#' @noRd
+check_ci_bounds <- function(ci) {
+  for (i in seq_along(ci)) {
+    for (j in seq_along(ci[[i]])) {
+      missing <- setdiff(c("lb", "ub"), names(ci[[i]][[j]]))
+      if (length(missing) > 0) {
+        label <- function(x, k) {
+          name <- names(x)[k]
+          if (is.null(name) || is.na(name) || !nzchar(name)) k else paste0("\"", name, "\"")
+        }
+        stop(
+          "Level ", label(ci[[i]], j), " of the `ci` for series ", label(ci, i), " has no ",
+          paste0("`", missing, "`", collapse = " and no "),
+          ". Each level must be a list with the bounds `lb` and `ub`.",
+          call. = FALSE
+        )
+      }
+    }
+  }
+}
+
 #' Restrict the bounds of a ci level to the periods that both of them cover
 #'
 #' @param bounds list of xts lb and ub
 #' @noRd
 align_ci_bounds <- function(bounds) {
-  if (is.null(bounds$lb) || is.null(bounds$ub)) {
-    return(bounds)
-  }
   lb_time <- as.numeric(xts::.index(bounds$lb))
   ub_time <- as.numeric(xts::.index(bounds$ub))
   if (!identical(lb_time, ub_time)) {
