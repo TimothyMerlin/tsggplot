@@ -183,6 +183,38 @@ test_that("a missing bound is an error that says where (#2)", {
   )
 })
 
+test_that("bands with an open end leave the panel, on both axes", {
+  up <- gr + 1
+  up[3:4] <- Inf
+  open <- list(
+    lower = list(lb = gr - Inf, ub = gr + 1),
+    upper = list(lb = gr - 1, ub = gr + Inf),
+    partly = list(lb = gr - 1, ub = up)
+  )
+  for (bounds in open) {
+    ci <- list(Growth = list("95" = bounds))
+    for (p in list(
+      tsggplot(list(Growth = gr), ci = ci),
+      tsggplot(list(Other = co), tsr = list(Growth = gr), ci = ci),
+      tsggplot(list(Other = abs(co)), tsr = list(Growth = gr), ci = ci, left_as_band = TRUE)
+    )) {
+      meta <- attr(p, "tsggplot_meta")
+      y_range <- meta$left_y$y_range
+      # the finite bounds decide on the range
+      expect_lt(max(abs((meta$right_y %||% meta$left_y)$y_range)), 20)
+      is_band <- vapply(p$layers, function(l) !is.null(attr(l$data, "tsggplot_ci")), logical(1))
+      y <- p$layers[[which(is_band)]]$data$y
+      expect_true(all(is.finite(y)))
+      expect_true(min(y) < y_range[1] || max(y) > y_range[2])
+      expect_no_error(ggplot2::ggplotGrob(p))
+
+      traces <- plotly::plotly_build(tsggplotly(p))$x$data
+      band <- Filter(function(d) grepl("ci for", d$name %||% ""), traces)
+      expect_true(all(is.finite(stats::na.omit(unlist(lapply(band, `[[`, "y"))))))
+    }
+  }
+})
+
 test_that("whiskers with an open end leave the panel (#2)", {
   ci <- list(Growth = list("95" = list(lb = gr - Inf, ub = gr + 1)))
   p <- tsggplot(list(Growth = gr), ci = ci, left_as_bar = TRUE)

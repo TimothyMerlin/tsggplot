@@ -26,6 +26,8 @@
 * Confidence bands of right-axis series are drawn on the right axis' scale,
   next to their series, instead of on the left axis' scale (#1). In bar and
   band charts they are drawn in front of the bars or areas.
+* Confidence bands can be open on one side, with `Inf` or `-Inf` as bound. They
+  are drawn up to the edge of the plot, which used to be an error for lines.
 * If a line or area on the left axis and a right-axis series have the same name,
   the `ci` of that name is drawn for the latter only, as with bars. It was drawn
   for both and stretched the left axis.
