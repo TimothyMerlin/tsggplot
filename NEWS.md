@@ -4,7 +4,8 @@
   next to their series, instead of on the left axis' scale (#1). In bar and
   band charts they are drawn in front of the bars or areas.
 * Confidence bands no longer add a dark box to the legend keys of other series.
-* Confidence bands are no longer drawn across periods with missing bounds.
+* Confidence bands are no longer drawn across periods with missing bounds. The
+  band of a single period covers that period.
 * Lower and upper bounds that cover different periods are drawn for the periods
   they share, which used to be an error or match the wrong periods.
 * A right-axis series can have several confidence levels in a line chart,

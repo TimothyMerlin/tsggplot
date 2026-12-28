@@ -12,6 +12,25 @@ test_that("confidence bands match lower and upper bounds by period", {
   )
 })
 
+test_that("confidence bands of single periods are drawn across the period", {
+  x <- ts(1:8, start = c(2020, 1), frequency = 4)
+  band_x <- function(lb, middle = TRUE) {
+    p <- tsggplot(list(a = x),
+      ci = list(a = list("80" = list(lb = lb, ub = x + 1))),
+      theme = init_tsggplot_theme(line_to_middle = middle)
+    )
+    d <- ggplot2::ggplot_build(p)$data[[1]]
+    unname(lapply(split(as.numeric(d$x), d$group), range))
+  }
+  lb <- x - 1
+  lb[c(2, 4)] <- NA
+  expect_equal(band_x(lb), list(c(2020, 2020.25), c(2020.5, 2020.75), c(2021.125, 2021.875)))
+  # not beyond the axis
+  expect_equal(band_x(lb, middle = FALSE)[[1]], c(2020, 2020.125))
+  # bounds for the last period only, as for a one-step forecast
+  expect_equal(band_x(window(x - 1, start = c(2021, 4))), list(c(2021.75, 2022)))
+})
+
 test_that("tsggplot sets custom labels correctly", {
   tsl <- list(AirPassengers = AirPassengers, JohnsonJohnson = JohnsonJohnson)
   labs <- list(
