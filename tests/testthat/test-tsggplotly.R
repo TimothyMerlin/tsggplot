@@ -749,6 +749,21 @@ test_that("tsggplotly keeps changes to a band's scale and guide, and its hover o
   expect_equal(band(tsggplot(list(Growth = gr), ci = ci, theme = theme))$hoverinfo, "skip")
 })
 
+test_that("a right-axis band is over an area or bar of the same name (#1)", {
+  x <- ts(c(1, 3, 2, 4), start = c(2020, 1), frequency = 4)
+  ci <- list(A = list("90" = list(lb = 10 * x - 1, ub = 10 * x + 1)))
+  for (args in list(list(left_as_bar = TRUE), list(left_as_band = TRUE))) {
+    p <- do.call(tsggplot, c(list(list(A = x), tsr = list(A = 10 * x), ci = ci), args))
+    traces <- plotly::plotly_build(tsggplotly(p))$x$data
+    nms <- vapply(traces, function(d) d$name %||% "", character(1))
+    is_a <- which(nms == "A")
+    band <- max(which(nms == "90% ci for A"))
+    # the area or bars, the band, the line
+    expect_length(is_a, 2)
+    expect_true(is_a[1] < band && band < is_a[2])
+  }
+})
+
 test_that("right-axis bands are drawn over bars and areas, in distinct colours (#1)", {
   gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
   lvl <- gr + 100

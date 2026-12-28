@@ -152,8 +152,17 @@ align_ci_bounds <- function(bounds) {
   bounds
 }
 
+#' Draw the ci of lines as bands
+#'
+#' @param p ggplot
+#' @param ci list of ci levels by series, as passed to tsggplot()
+#' @param theme,use_date_scale as in the other draw functions
+#' @param side "left" or "right", the axis of the series
+#' @param x list of the series the ci belong to
+#' @param x_range limits of the x-axis
 #' @importFrom ggplot2 aes geom_polygon scale_fill_manual .data
-draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left") {
+#' @noRd
+draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left", x = NULL, x_range = NULL) {
   if (!is.null(ci)) {
     ci_names <- lapply(names(ci), function(x) {
       y <- gsub("%series%", x, theme$ci_legend_label)
@@ -182,7 +191,11 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
       for (ci_level_i in seq_along(ci_series)) {
         ci_level <- ci_series[[ci_level_i]]
         xx <- getNumericTimeIndex(ci_level$lb, use_date_scale = use_date_scale)
-        if (theme$line_to_middle) xx <- xx + getLineToMiddleShift(ci_level$lb, use_date_scale = use_date_scale)
+        # from the series if possible, bounds may only cover a single period
+        spacing_of <- x[[names(ci)[ci_series_i]]]
+        if (NROW(spacing_of) < 2) spacing_of <- ci_level$lb
+        half_period <- getLineToMiddleShift(spacing_of, use_date_scale = use_date_scale)
+        if (theme$line_to_middle) xx <- xx + half_period
 
         yy_low <- as.numeric(ci_level$lb)
         yy_high <- as.numeric(ci_level$ub)
@@ -196,8 +209,17 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
         if (!any(has_ci)) next
         run <- cumsum(c(TRUE, diff(has_ci) != 0))
         ci_df <- do.call(rbind, lapply(unname(split(which(has_ci), run[has_ci])), function(i) {
+          x_run <- xx[i]
+          if (length(i) == 1) {
+            # a single point has no width, so cover the period around it
+            x_run <- c(x_run - half_period, x_run + half_period)
+            if (inherits(x_range, class(x_run)[1])) {
+              x_run <- pmin(pmax(x_run, x_range[1]), x_range[2])
+            }
+            i <- c(i, i)
+          }
           data.frame(
-            x = c(xx[i], rev(xx[i])),
+            x = c(x_run, rev(x_run)),
             y = c(yy_low[i], rev(yy_high[i])),
             group = group_id,
             run = run[i[1]]

@@ -844,7 +844,11 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
   # Bands drawn over the bars/areas go right before the right-axis lines
   on_top <- which(vapply(ci_info[trace_ci], `[[`, logical(1), "on_top"))
   if (length(on_top) > 0) {
-    is_right_line <- vapply(p$x$data, function(d) (d$name %||% "") %in% legend_groups$right, logical(1))
+    # a bar or area can have the same name
+    is_right_line <- vapply(p$x$data, function(d) {
+      (d$name %||% "") %in% legend_groups$right &&
+        !identical(d$type, "bar") && !identical(d$fill, "toself")
+    }, logical(1))
     is_right_line[seq_along(ci_traces)] <- FALSE
     first_line <- c(which(is_right_line), length(p$x$data) + 1)[1]
     before <- setdiff(seq_len(first_line - 1), on_top)

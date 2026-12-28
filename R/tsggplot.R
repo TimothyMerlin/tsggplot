@@ -882,7 +882,10 @@ tsggplot.list <- function(...,
   # length() rather than is.null(): subsetting ci by name gives an empty
   # list, not NULL, when none of an axis' series has a band
   if (length(ci_left) > 0) {
-    p <- draw_tsggplot_ci(p, ci_left, theme, use_date_scale = use_date_scale)
+    p <- draw_tsggplot_ci(p, ci_left, theme,
+      use_date_scale = use_date_scale,
+      x = tsl, x_range = global_x$x_range
+    )
     if (length(ci_right) > 0 || band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()
     }
@@ -899,7 +902,10 @@ tsggplot.list <- function(...,
     n_left_colors <- max(if (band_or_bar_fill) 0 else length(tsl), sum(lengths(ci_left)))
     n_colors <- length(theme$ci_colors)
     tt_r$ci_colors <- theme$ci_colors[(n_left_colors + seq_len(sum(lengths(ci_right))) - 1) %% n_colors + 1]
-    p <- draw_tsggplot_ci(p, ci_right, tt_r, use_date_scale = use_date_scale, side = "right")
+    p <- draw_tsggplot_ci(p, ci_right, tt_r,
+      use_date_scale = use_date_scale, side = "right",
+      x = tsr, x_range = global_x$x_range
+    )
     if (band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()
     }
