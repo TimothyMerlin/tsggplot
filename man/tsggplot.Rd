@@ -91,7 +91,8 @@ wider plot, or a smaller \code{x_tick_text_size} or
 
 \item{manual_value_ticks_l}{numeric vector, forcing ticks to the left y-axis}
 
-\item{manual_value_ticks_r}{numeric vector, forcing ticks to the right y-axis}
+\item{manual_value_ticks_r}{numeric vector, forcing ticks to the right y-axis.
+Needs as many ticks as the left y-axis has.}
 
 \item{manual_ticks_x}{numeric vector, forcing ticks on the x axis}
 
