@@ -124,6 +124,15 @@ getGlobalXInfo_tsggplot <- function(tsl, tsr, fill_up, fill_up_start, tick_dt, l
     all_ts <- tsl
   }
 
+  if (identical(fill_up, "auto")) {
+    # a few days of hourly data would hardly be visible on a whole year
+    fill_up <- !any(vapply(all_ts, function(x) {
+      inherits(x, "xts") && NROW(x) > 1 && xts::periodicity(x)$scale == "hourly"
+    }, logical(1)))
+  } else if (!isTRUE(fill_up) && !isFALSE(fill_up)) {
+    stop("The theme option `fill_year_with_nas` must be TRUE, FALSE or \"auto\".", call. = FALSE)
+  }
+
   if (is.null(manual_ticks)) {
     if (fill_up) {
       all_ts <- lapply(all_ts, function(x) {

@@ -164,8 +164,7 @@ test_that("text is drawn on date and datetime axes (#3)", {
 
   hours <- xts::xts(1:72, as.POSIXct("2025-03-01", tz = "UTC") + 3600 * 1:72)
   p <- tsggplot(list(A = hours), x_tick_text = c("2025-03-02" = "a", "2025-03-03 06:00" = "b"))
-  # the axis covers the whole year, so there is only room for the first
-  expect_equal(drawn_text(p), "a")
+  expect_equal(drawn_text(p), c("a", "b"))
   expect_equal(text_info(p)$position, as.numeric(as.POSIXct(c("2025-03-02 12:00", "2025-03-03 06:30"), tz = "UTC")))
   expect_equal(annotations_of(p)[[1]]$x, as.numeric(as.POSIXct("2025-03-02 12:00", tz = "UTC")))
   expect_match(annotations_of(p, x_tick_mode = "auto")[[1]]$x, "^2025-03-02 12:00")
