@@ -33,7 +33,11 @@ passed through the ... parameter relate to the standard left y-axis.}
 
 \item{tsr}{list of time series objects of class ts.}
 
-\item{ci}{list of confidence intervals for time series}
+\item{ci}{list of confidence intervals for time series, drawn as bands
+around lines and as whiskers on single and grouped bars. Ignored with
+a warning for stacked bars. Only periods that have both a lower and
+an upper bound are drawn. If a bar series and a \code{tsr} series
+have the same name, the interval is drawn for the latter.}
 
 \item{left_as_bar}{logical should the series that relate to the left bar be
 drawn as (stacked) bar charts?}
@@ -138,6 +142,15 @@ tsggplot(list(Deaths = ldeaths, Forecast = fc$pred),
     lb = fc$pred - 1.96 * fc$se,
     ub = fc$pred + 1.96 * fc$se
   )))
+)
+
+# the same as whiskers on bars
+tsggplot(list(Forecast = fc$pred),
+  ci = list(Forecast = list("95" = list(
+    lb = fc$pred - 1.96 * fc$se,
+    ub = fc$pred + 1.96 * fc$se
+  ))),
+  left_as_bar = TRUE
 )
 
 # it is a ggplot object, so ggplot2 layers can be added

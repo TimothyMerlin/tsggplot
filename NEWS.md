@@ -1,11 +1,19 @@
 # tsggplot (development version)
 
+* Bars keep their width with `tsggplotly(x_tick_mode = "auto")`, where they were
+  drawn as hairlines.
+* `ci` is drawn as whiskers on single and grouped bars, styled by the new
+  theme options `ci_bar_color`, `ci_bar_linewidth` and `ci_bar_width`. For
+  stacked bars it is ignored with a warning, instead of silently (#2).
+
 * Confidence bands of right-axis series are drawn on the right axis' scale,
   next to their series, instead of on the left axis' scale (#1). In bar and
   band charts they are drawn in front of the bars or areas.
 * Confidence bands no longer add a dark box to the legend keys of other series.
 * Confidence bands are no longer drawn across periods with missing bounds. The
   band of a single period covers that period.
+* A confidence level without `lb` or `ub` is an error that names the series and
+  level.
 * Lower and upper bounds that cover different periods are drawn for the periods
   they share, which used to be an error or match the wrong periods.
 * A right-axis series can have several confidence levels in a line chart,

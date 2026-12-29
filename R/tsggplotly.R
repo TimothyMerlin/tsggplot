@@ -361,17 +361,32 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
   # garbles the names of all traces ("(Growth,1,NA)"). So each band becomes a
   # plain polygon without a fill scale, still positioned by ggplotly(). Its
   # colour, label and legend visibility are read from the plot first and set on
-  # the converted traces below, which are found by a placeholder fill colour.
+  # the converted traces below, which are found by a placeholder colour.
+  # Whiskers (the ci of bars) are handled the same way, with the linewidth scale
+  # in place of the fill scale. They become paths, since ggplotly() would give
+  # an errorbar's caps a fixed pixel width that doesn't fit the bars.
+  whisker_path <- function(d) {
+    n <- nrow(d)
+    half <- d$width / 2
+    # c() keeps the Date/POSIXct class of x
+    path <- data.frame(
+      x = c(d$x - half, d$x + half, d$x, d$x, d$x - half, d$x + half),
+      y = c(d$ub, d$ub, d$ub, d$lb, d$lb, d$lb),
+      run = rep(seq_len(n), 6)
+    )
+    path[order(path$run), ]
+  }
   ci_info <- list()
   is_ci_layer <- vapply(p$layers, function(l) !is.null(attr(l$data, "tsggplot_ci")), logical(1))
   if (any(is_ci_layer)) {
     built_plot <- ggplot2::ggplot_build(p)$plot
     for (i in which(is_ci_layer)) {
       l <- p$layers[[i]]
-      fill_aes <- grep("^fill", names(built_plot$layers[[i]]$mapping), value = TRUE)[1]
-      fill_scale <- built_plot$scales$get_scales(fill_aes)
-      id <- as.character(l$data$group[1])
-      label <- fill_scale$get_labels()[match(id, fill_scale$get_breaks())]
+      is_whisker <- identical(attr(l$data, "tsggplot_ci"), "whisker")
+      ci_aes <- grep("^(fill|linewidth)", names(built_plot$layers[[i]]$mapping), value = TRUE)[1]
+      ci_scale <- built_plot$scales$get_scales(ci_aes)
+      id <- as.character(if (is_whisker) l$data$level[1] else l$data$group[1])
+      label <- ci_scale$get_labels()[match(id, ci_scale$get_breaks())]
       hidden <- function(guide) {
         identical(guide, "none") || isFALSE(guide) || inherits(guide, "GuideNone")
       }
@@ -380,24 +395,33 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
       placeholder <- grDevices::rgb(1, k %/% 256, k %% 256, maxColorValue = 255)
       ci_info[[k]] <- list(
         placeholder = sprintf("rgba(1,%d,%d,1)", k %/% 256, k %% 256),
-        fill = to_plotly_color(fill_scale$map(id)),
+        color = to_plotly_color(if (is_whisker) l$aes_params$colour else ci_scale$map(id)),
+        whisker = is_whisker,
         label = if (has_label) as.character(label) else "",
-        show = has_label && !hidden(p$guides$guides[[fill_aes]]) && !hidden(fill_scale$guide),
+        show = has_label && !hidden(p$guides$guides[[ci_aes]]) && !hidden(ci_scale$guide),
         right = identical(attr(l$data, "tsggplot_ci"), "right"),
-        # drawn after the bars/areas in the static plot
-        on_top = any(!is_ci_layer[seq_len(i)])
+        # bands drawn after the bars/areas in the static plot
+        on_top = !is_whisker && any(!is_ci_layer[seq_len(i)])
       )
-      p$layers[[i]] <- ggplot2::geom_polygon(
-        ggplot2::aes(x = .data$x, y = .data$y, group = .data$run),
-        data = l$data, fill = placeholder, inherit.aes = FALSE
-      )
+      p$layers[[i]] <- if (is_whisker) {
+        ggplot2::geom_path(
+          ggplot2::aes(x = .data$x, y = .data$y, group = .data$run),
+          data = whisker_path(l$data), colour = placeholder,
+          linewidth = ci_scale$map(id), inherit.aes = FALSE
+        )
+      } else {
+        ggplot2::geom_polygon(
+          ggplot2::aes(x = .data$x, y = .data$y, group = .data$run),
+          data = l$data, fill = placeholder, inherit.aes = FALSE
+        )
+      }
     }
-    # The bands' fill scales would still garble the names. Dropped from a
-    # copy, since the scales list is shared with the caller's plot.
+    # Their scales would still garble the names. Dropped from a copy, since
+    # the scales list is shared with the caller's plot.
     used_aes <- unlist(lapply(p$layers, function(l) names(l$mapping)))
     p$scales <- p$scales$clone()
     p$scales$scales <- Filter(function(s) {
-      !any(startsWith(s$aesthetics, "fill")) || any(s$aesthetics %in% used_aes)
+      !any(grepl("^(fill|linewidth)", s$aesthetics)) || any(s$aesthetics %in% used_aes)
     }, p$scales$scales)
   }
 
@@ -408,14 +432,20 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
   # Finish the bands and keep them apart from the other traces until these
   # have been cleaned up. A band with gaps has one trace per piece.
   trace_ci <- vapply(p$x$data, function(d) {
-    match(d$fillcolor %||% "", vapply(ci_info, `[[`, character(1), "placeholder"))[1]
+    placeholders <- vapply(ci_info, `[[`, character(1), "placeholder")
+    match(c(d$fillcolor, d$line$color), placeholders, nomatch = 0L) |> max(0L)
   }, integer(1))
+  trace_ci[trace_ci == 0] <- NA
   ci_traces <- p$x$data[!is.na(trace_ci)]
   p$x$data <- p$x$data[is.na(trace_ci)]
   trace_ci <- trace_ci[!is.na(trace_ci)]
   for (i in seq_along(ci_traces)) {
     info <- ci_info[[trace_ci[i]]]
-    ci_traces[[i]]$fillcolor <- info$fill
+    if (info$whisker) {
+      ci_traces[[i]]$line$color <- info$color
+    } else {
+      ci_traces[[i]]$fillcolor <- info$color
+    }
     ci_traces[[i]]$name <- info$label
     ci_traces[[i]]$legendgroup <- paste0("tsggplot_ci_", trace_ci[i])
     ci_traces[[i]]$showlegend <- info$show && !duplicated(trace_ci)[i]
@@ -481,9 +511,19 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
       # date parser for what's still an hourly series.
       format_range <- function(d) if (inherits(d, "POSIXct")) format(d, "%Y-%m-%d %H:%M:%S") else as.character(d)
       if (!identical(xa$type, "date")) {
+        # Bars and their whiskers lie within a day, whole dates would move
+        # them and drop the whiskers' caps
+        has_bars <- any(vapply(p$x$data, function(d) identical(d$type, "bar"), logical(1)))
+        to_date <- function(x) {
+          if (has_bars && dominant_freq %in% c("daily", "weekly")) {
+            as.POSIXct(x * 86400, origin = "1970-01-01", tz = "UTC")
+          } else {
+            tsggplotly_numeric_x_to_date(x, dominant_freq)
+          }
+        }
         p$x$layout$xaxis$type <- "date"
         if (!is.null(xa$range)) {
-          p$x$layout$xaxis$range <- format_range(tsggplotly_numeric_x_to_date(xa$range, dominant_freq))
+          p$x$layout$xaxis$range <- format_range(to_date(xa$range))
         }
         for (i in seq_along(p$x$data)) {
           trace_x <- p$x$data[[i]]$x
@@ -497,7 +537,18 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
             # tickvals/ticktext were just cleared above -- keeping the
             # actual Date/POSIXct class avoids that path entirely, and
             # Plotly's own JSON serialization already renders it correctly.
-            p$x$data[[i]]$x <- tsggplotly_numeric_x_to_date(trace_x, dominant_freq)
+            p$x$data[[i]]$x <- to_date(trace_x)
+            # the width of bars is in the unit of x, for dates milliseconds
+            if (is.numeric(p$x$data[[i]]$width)) {
+              days <- if (dominant_freq %in% c("daily", "weekly")) {
+                1
+              } else if (identical(dominant_freq, "hourly")) {
+                1 / 86400
+              } else {
+                365.25
+              }
+              p$x$data[[i]]$width <- p$x$data[[i]]$width * days * 86400 * 1000
+            }
           }
         }
       }

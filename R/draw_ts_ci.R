@@ -1,11 +1,166 @@
+#' Draw the ci of bar series as whiskers
+#'
+#' @param p ggplot, whose last layer holds the bars
+#' @param ci list of ci levels by series, as passed to tsggplot()
+#' @param x list of the bar series
+#' @param theme,use_date_scale as in the other draw functions
+#' @param y_range range of the left axis, at whose ends infinite bounds stop
+#' @param as_datetime logical, are the bars on a POSIXct-based x-axis?
+#' @param guide_args list of further arguments for the whiskers' legend
+#' @importFrom ggplot2 aes geom_errorbar scale_linewidth_manual scale_x_datetime ggplot ggplot_build .data
+#' @importFrom stats median
+#' @noRd
+draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALSE,
+                                 as_datetime = FALSE, guide_args = NULL) {
+  # Where ggplot2 puts the bars, which depends on their width and dodging
+  bar_plot <- ggplot() + p$layers[[length(p$layers)]]
+  if (as_datetime) bar_plot <- bar_plot + scale_x_datetime()
+  bars <- ggplot_build(bar_plot)$data[[1]]
+
+  # Dates count days, but a datetime axis (and the bars on it) seconds
+  get_time <- function(x) {
+    time <- getNumericTimeIndex(x, use_date_scale = use_date_scale)
+    if (as_datetime && inherits(time, "Date")) as.POSIXct(time) else time
+  }
+  # just outside the panel, so that the cap doesn't look like a bound
+  y_limits <- range(y_range) + c(-0.05, 0.05) * diff(range(y_range))
+  finite_bound <- function(y) {
+    y <- as.numeric(y)
+    ifelse(is.infinite(y), y_limits[(y > 0) + 1], y)
+  }
+
+  whiskers <- do.call(rbind, lapply(names(ci), function(s) {
+    i <- match(s, names(x))
+    bar <- bars[bars$group == i, ]
+    bar <- bar[order(bar$xmin), ]
+    bar_time <- as.numeric(get_time(x[[i]]))
+    if (length(bar_time) != nrow(bar)) bar_time <- bar_time[!is.na(as.numeric(x[[i]]))]
+    offset <- (bar$xmin + bar$xmax) / 2 - bar_time
+    bar_width <- median(bar$xmax - bar$xmin)
+
+    level_names <- names(ci[[s]])
+    if (is.null(level_names)) level_names <- rep("", length(ci[[s]]))
+    # levels are told apart by name below, so it can't be empty or repeated
+    level_ids <- make.unique(ifelse(level_names == "", "unnamed", level_names))
+
+    do.call(rbind, lapply(seq_along(ci[[s]]), function(level_i) {
+      bounds <- ci[[s]][[level_i]]
+      xx <- get_time(bounds$lb)
+      nearest <- vapply(as.numeric(xx), function(t) which.min(abs(bar_time - t)), integer(1))
+      has_bar <- abs(bar_time[nearest] - as.numeric(xx)) < bar_width / 10
+      d <- data.frame(
+        x = xx + ifelse(has_bar, offset[nearest], median(offset)),
+        lb = finite_bound(bounds$lb),
+        ub = finite_bound(bounds$ub),
+        width = theme$ci_bar_width * bar_width,
+        level = level_ids[level_i],
+        level_name = level_names[level_i],
+        series = s
+      )
+      d[!is.na(d$lb) & !is.na(d$ub), ]
+    }))
+  }))
+  if (is.null(whiskers) || nrow(whiskers) == 0) {
+    return(p)
+  }
+
+  # Widest level first and thinnest, so that the narrower ones stay visible
+  levels <- order_ci_levels(whiskers)
+  linewidths <- theme$ci_bar_linewidth * seq_along(levels) / length(levels)
+
+  # Whiskers of all series look the same, so they share a legend entry, which
+  # only has to name the series if there are others without that level
+  labels <- vapply(levels, function(level) {
+    d <- whiskers[whiskers$level == level, ]
+    s <- unique(d$series)
+    label <- theme$ci_legend_label
+    if (length(x) > 1 && length(s) == length(x)) {
+      label <- sub(" for %series%", "", label, fixed = TRUE)
+    }
+    label <- gsub("%series%", paste(s, collapse = ", "), label, fixed = TRUE)
+    gsub("%ci_value%", d$level_name[1], label, fixed = TRUE)
+  }, character(1))
+
+  for (level in levels) {
+    d <- whiskers[whiskers$level == level, ]
+    # lets tsggplotly() find the layer
+    attr(d, "tsggplot_ci") <- "whisker"
+    p <- p + geom_errorbar(
+      data = d,
+      aes(
+        x = .data$x,
+        ymin = .data$lb,
+        ymax = .data$ub,
+        linewidth = .data$level
+      ),
+      width = d$width[1],
+      colour = theme$ci_bar_color,
+      key_glyph = "vpath"
+    )
+  }
+
+  p + scale_linewidth_manual(
+    # narrowest level first in the legend, as in the bands' usual order
+    breaks = rev(levels),
+    labels = unname(rev(labels)),
+    values = setNames(linewidths, levels),
+    guide = do.call(guide_legend, c(list(title = NULL), guide_args))
+  )
+}
+
+#' Order the levels of whiskers from the widest to the narrowest
+#'
+#' Levels are compared within the series that have both: their average width
+#' over all series would depend on how wide those series' intervals are.
+#'
+#' @param whiskers data.frame with columns lb, ub, level and series
+#' @return character vector of levels
+#' @noRd
+order_ci_levels <- function(whiskers) {
+  size <- tapply(whiskers$ub - whiskers$lb, whiskers[c("series", "level")], mean)
+  left <- colnames(size)
+  ordered <- character()
+  while (length(left) > 0) {
+    has_wider <- vapply(left, function(level) {
+      any(colMeans(size[, left, drop = FALSE] - size[, level], na.rm = TRUE) > 0, na.rm = TRUE)
+    }, logical(1))
+    widest <- if (all(has_wider)) left else left[!has_wider]
+    widest <- widest[which.max(colMeans(size[, widest, drop = FALSE], na.rm = TRUE))]
+    ordered <- c(ordered, widest)
+    left <- setdiff(left, widest)
+  }
+  ordered
+}
+
+#' Check that all levels of a ci have a lower and an upper bound
+#'
+#' @param ci as passed to tsggplot()
+#' @noRd
+check_ci_bounds <- function(ci) {
+  for (i in seq_along(ci)) {
+    for (j in seq_along(ci[[i]])) {
+      missing <- setdiff(c("lb", "ub"), names(ci[[i]][[j]]))
+      if (length(missing) > 0) {
+        label <- function(x, k) {
+          name <- names(x)[k]
+          if (is.null(name) || is.na(name) || !nzchar(name)) k else paste0("\"", name, "\"")
+        }
+        stop(
+          "Level ", label(ci[[i]], j), " of the `ci` for series ", label(ci, i), " has no ",
+          paste0("`", missing, "`", collapse = " and no "),
+          ". Each level must be a list with the bounds `lb` and `ub`.",
+          call. = FALSE
+        )
+      }
+    }
+  }
+}
+
 #' Restrict the bounds of a ci level to the periods that both of them cover
 #'
 #' @param bounds list of xts lb and ub
 #' @noRd
 align_ci_bounds <- function(bounds) {
-  if (is.null(bounds$lb) || is.null(bounds$ub)) {
-    return(bounds)
-  }
   lb_time <- as.numeric(xts::.index(bounds$lb))
   ub_time <- as.numeric(xts::.index(bounds$ub))
   if (!identical(lb_time, ub_time)) {
