@@ -356,9 +356,73 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     p$layers <- p$layers[!is_hl_layer]
   }
 
+  # ggplotly() can't convert a confidence band once ggnewscale has renamed its
+  # geom (bars, band charts, bands on both axes), and the band's fill scale
+  # garbles the names of all traces ("(Growth,1,NA)"). So each band becomes a
+  # plain polygon without a fill scale, still positioned by ggplotly(). Its
+  # colour, label and legend visibility are read from the plot first and set on
+  # the converted traces below, which are found by a placeholder fill colour.
+  ci_info <- list()
+  is_ci_layer <- vapply(p$layers, function(l) !is.null(attr(l$data, "tsggplot_ci")), logical(1))
+  if (any(is_ci_layer)) {
+    built_plot <- ggplot2::ggplot_build(p)$plot
+    for (i in which(is_ci_layer)) {
+      l <- p$layers[[i]]
+      fill_aes <- grep("^fill", names(built_plot$layers[[i]]$mapping), value = TRUE)[1]
+      fill_scale <- built_plot$scales$get_scales(fill_aes)
+      id <- as.character(l$data$group[1])
+      label <- fill_scale$get_labels()[match(id, fill_scale$get_breaks())]
+      hidden <- function(guide) {
+        identical(guide, "none") || isFALSE(guide) || inherits(guide, "GuideNone")
+      }
+      has_label <- length(label) == 1 && !is.na(label)
+      k <- length(ci_info) + 1
+      placeholder <- grDevices::rgb(1, k %/% 256, k %% 256, maxColorValue = 255)
+      ci_info[[k]] <- list(
+        placeholder = sprintf("rgba(1,%d,%d,1)", k %/% 256, k %% 256),
+        fill = to_plotly_color(fill_scale$map(id)),
+        label = if (has_label) as.character(label) else "",
+        show = has_label && !hidden(p$guides$guides[[fill_aes]]) && !hidden(fill_scale$guide),
+        right = identical(attr(l$data, "tsggplot_ci"), "right"),
+        # drawn after the bars/areas in the static plot
+        on_top = any(!is_ci_layer[seq_len(i)])
+      )
+      p$layers[[i]] <- ggplot2::geom_polygon(
+        ggplot2::aes(x = .data$x, y = .data$y, group = .data$run),
+        data = l$data, fill = placeholder, inherit.aes = FALSE
+      )
+    }
+    # The bands' fill scales would still garble the names. Dropped from a
+    # copy, since the scales list is shared with the caller's plot.
+    used_aes <- unlist(lapply(p$layers, function(l) names(l$mapping)))
+    p$scales <- p$scales$clone()
+    p$scales$scales <- Filter(function(s) {
+      !any(startsWith(s$aesthetics, "fill")) || any(s$aesthetics %in% used_aes)
+    }, p$scales$scales)
+  }
+
   p <- plotly::ggplotly(p, ...)
   p$x$layout <- fix_font_family_aliases(p$x$layout, css_family_aliases)
   p$x$data <- fix_font_family_aliases(p$x$data, css_family_aliases)
+
+  # Finish the bands and keep them apart from the other traces until these
+  # have been cleaned up. A band with gaps has one trace per piece.
+  trace_ci <- vapply(p$x$data, function(d) {
+    match(d$fillcolor %||% "", vapply(ci_info, `[[`, character(1), "placeholder"))[1]
+  }, integer(1))
+  ci_traces <- p$x$data[!is.na(trace_ci)]
+  p$x$data <- p$x$data[is.na(trace_ci)]
+  trace_ci <- trace_ci[!is.na(trace_ci)]
+  for (i in seq_along(ci_traces)) {
+    info <- ci_info[[trace_ci[i]]]
+    ci_traces[[i]]$fillcolor <- info$fill
+    ci_traces[[i]]$name <- info$label
+    ci_traces[[i]]$legendgroup <- paste0("tsggplot_ci_", trace_ci[i])
+    ci_traces[[i]]$showlegend <- info$show && !duplicated(trace_ci)[i]
+    # y is on the left axis' scale, so meaningless for a right-axis band
+    ci_traces[[i]]$hoverinfo <- "skip"
+    ci_traces[[i]]$text <- NULL
+  }
 
   qt <- meta$quarterly_tick_marks
   if (!is.null(qt)) {
@@ -392,6 +456,9 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     qt_line <- if (any(is_tm)) p$x$data[[which(is_tm)[1]]]$line else NULL
     p$x$data <- p$x$data[!is_tm]
   }
+
+  # First, so the bands stay behind the lines
+  p$x$data <- c(ci_traces, p$x$data)
 
   xa <- p$x$layout$xaxis
   if (identical(xa$tickmode, "array") && length(xa$tickvals) > 1) {
@@ -492,7 +559,8 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     }
   }
 
-  for (i in seq_along(p$x$data)) {
+  # not the bands, which come first and may be labelled like their series
+  for (i in setdiff(seq_along(p$x$data), seq_along(ci_traces))) {
     nm <- p$x$data[[i]]$name
     txt <- text_by_series[[nm]]
     if (!is.null(txt) && length(txt) == length(p$x$data[[i]]$x)) {
@@ -699,8 +767,8 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     )
   }
 
-  # rename legend items
-  for (i in seq_along(p$x$data)) {
+  # rename legend items (the bands, which come first, already have their label)
+  for (i in setdiff(seq_along(p$x$data), seq_along(ci_traces))) {
     name <- p$x$data[[i]]$name
 
     if (!is.null(name)) {
@@ -725,6 +793,7 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     # sum line). Has to run after that cleanup: ggplotly() names a grouped
     # geom's trace (e.g. a bar series) "(a,1)", not the plain series name.
     is_right <- vapply(p$x$data, function(d) !is.null(d$name) && d$name %in% legend_groups$right, logical(1))
+    is_right[seq_along(ci_traces)] <- vapply(ci_info[trace_ci], `[[`, logical(1), "right")
     for (i in which(is_right)) p$x$data[[i]]$legend <- "legend2"
 
     # Both boxes keep the single legend's derived position/style (always
@@ -740,6 +809,20 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     base_legend <- modifyList(p$x$layout$legend, list(title = list(text = "")))
     p$x$layout$legend <- modifyList(base_legend, list(x = 0.48, xanchor = "right"))
     p$x$layout$legend2 <- modifyList(base_legend, list(x = 0.52, xanchor = "left"))
+  }
+
+  # Bands drawn over the bars/areas go right before the right-axis lines
+  on_top <- which(vapply(ci_info[trace_ci], `[[`, logical(1), "on_top"))
+  if (length(on_top) > 0) {
+    # a bar or area can have the same name
+    is_right_line <- vapply(p$x$data, function(d) {
+      (d$name %||% "") %in% legend_groups$right &&
+        !identical(d$type, "bar") && !identical(d$fill, "toself")
+    }, logical(1))
+    is_right_line[seq_along(ci_traces)] <- FALSE
+    first_line <- c(which(is_right_line), length(p$x$data) + 1)[1]
+    before <- setdiff(seq_len(first_line - 1), on_top)
+    p$x$data <- p$x$data[c(before, on_top, setdiff(seq_along(p$x$data), c(before, on_top)))]
   }
 
   risky_families <- collect_risky_families(p$x$layout)

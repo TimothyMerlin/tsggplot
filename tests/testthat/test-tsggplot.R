@@ -1,3 +1,36 @@
+test_that("confidence bands match lower and upper bounds by period", {
+  x <- ts(1:8, start = c(2020, 1), frequency = 4)
+  late <- window(x + 1, start = c(2021, 1))
+  p <- tsggplot(list(a = x), ci = list(a = list("80" = list(lb = x - 1, ub = late))))
+  band <- ggplot2::ggplot_build(p)$data[[1]]
+  expect_equal(band$y, c(4:7, 9:6))
+
+  early <- window(x - 1, end = c(2020, 4))
+  expect_error(
+    tsggplot(list(a = x), ci = list(a = list("80" = list(lb = early, ub = late)))),
+    "no periods in common"
+  )
+})
+
+test_that("confidence bands of single periods are drawn across the period", {
+  x <- ts(1:8, start = c(2020, 1), frequency = 4)
+  band_x <- function(lb, middle = TRUE) {
+    p <- tsggplot(list(a = x),
+      ci = list(a = list("80" = list(lb = lb, ub = x + 1))),
+      theme = init_tsggplot_theme(line_to_middle = middle)
+    )
+    d <- ggplot2::ggplot_build(p)$data[[1]]
+    unname(lapply(split(as.numeric(d$x), d$group), range))
+  }
+  lb <- x - 1
+  lb[c(2, 4)] <- NA
+  expect_equal(band_x(lb), list(c(2020, 2020.25), c(2020.5, 2020.75), c(2021.125, 2021.875)))
+  # not beyond the axis
+  expect_equal(band_x(lb, middle = FALSE)[[1]], c(2020, 2020.125))
+  # bounds for the last period only, as for a one-step forecast
+  expect_equal(band_x(window(x - 1, start = c(2021, 4))), list(c(2021.75, 2022)))
+})
+
 test_that("tsggplot sets custom labels correctly", {
   tsl <- list(AirPassengers = AirPassengers, JohnsonJohnson = JohnsonJohnson)
   labs <- list(
@@ -787,6 +820,39 @@ test_that("tsggplot doesn't let a band/bar or second-axis CI collide with the CI
   expect_length(ci_fills2, 2)
   expect_length(unique(ci_fills2), 2)
   expect_false(anyNA(ci_fills2))
+})
+
+test_that("tsggplot rescales a right-axis series' confidence band with the series (#1)", {
+  gr <- ts(c(1, 3, 2, 4, 2, 3, 1, 2), start = c(2020, 1), frequency = 4)
+  lvl <- ts(100 + c(1, 2, 4, 3, 5, 6, 5, 7), start = c(2020, 1), frequency = 4)
+  ci <- list(Level = list(
+    "80" = list(lb = lvl - 1, ub = lvl + 1),
+    "95" = list(lb = lvl - 2, ub = lvl + 3)
+  ))
+
+  for (args in list(list(), list(left_as_bar = TRUE), list(left_as_band = TRUE))) {
+    p <- do.call(tsggplot, c(list(list(Growth = gr), tsr = list(Level = lvl), ci = ci), args))
+    meta <- attr(p, "tsggplot_meta")
+    expect_no_warning(b <- ggplot2::ggplot_build(p))
+
+    left <- range(meta$left_y$y_range)
+    right <- range(meta$right_y$y_range)
+    to_left <- function(x) (as.numeric(x) - right[1]) / diff(right) * diff(left) + left[1]
+
+    is_ci <- vapply(b$plot$layers, function(l) inherits(l$geom, "GeomPolygon"), logical(1))
+    bands <- b$data[is_ci]
+    expect_length(bands, 2)
+    expect_equal(bands[[1]]$y, c(to_left(lvl - 1), rev(to_left(lvl + 1))))
+    expect_equal(bands[[2]]$y, c(to_left(lvl - 2), rev(to_left(lvl + 3))))
+
+    # inside the panel, around the series as drawn
+    y_range <- b$layout$panel_params[[1]]$y.range
+    expect_true(all(unlist(lapply(bands, `[[`, "y")) >= y_range[1]))
+    expect_true(all(unlist(lapply(bands, `[[`, "y")) <= y_range[2]))
+    is_line <- vapply(b$plot$layers, function(l) inherits(l$geom, "GeomLine"), logical(1))
+    lines <- b$data[is_line]
+    expect_equal(lines[[length(lines)]]$y, to_left(lvl))
+  }
 })
 
 test_that("tsggplot, confidence intervals don't add a stray fill box to the colour legend key", {

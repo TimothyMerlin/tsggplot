@@ -416,7 +416,7 @@ tsggplot.list <- function(...,
   if (!is.null(ci)) {
     ci <- lapply(ci, function(x) {
       lapply(x, function(y) {
-        lapply(y, xts::as.xts)
+        align_ci_bounds(lapply(y, xts::as.xts))
       })
     })
   }
@@ -808,6 +808,19 @@ tsggplot.list <- function(...,
     merged_legend_fallback <- do.call(tsggplot.list, c(list(tsl), fallback_args))
   }
 
+  # Right-axis series, and their confidence bands, are drawn on the left
+  # axis' scale; sec_axis() below labels them with the inverse transform.
+  if (!is.null(tsr)) {
+    scale <- function(x, min1, max1, min2, max2) {
+      ((x - min1) / (max1 - min1)) * (max2 - min2) + min2
+    }
+    # Define the ranges
+    left_min <- min(left_y$y_range)
+    left_max <- max(left_y$y_range)
+    right_min <- min(right_y$y_range)
+    right_max <- max(right_y$y_range)
+  }
+
   # Each CI's shaded band is its own fill scale (scale_fill_manual(), keyed
   # by CI group id) -- ggplot2 only allows one scale per aesthetic, so
   # without ggnewscale a second fill consumer (the other axis' CI, or the
@@ -822,15 +835,33 @@ tsggplot.list <- function(...,
   ci_right <- if (!is.null(tsr)) ci[names(ci) %in% names(tsr)] else NULL
   band_or_bar_fill <- left_as_band || left_as_bar
 
-  if (!is.null(ci_left)) {
-    p <- draw_tsggplot_ci(p, ci_left, theme, use_date_scale = use_date_scale)
-    if (!is.null(ci_right) || band_or_bar_fill) {
+  # length() rather than is.null(): subsetting ci by name gives an empty
+  # list, not NULL, when none of an axis' series has a band
+  if (length(ci_left) > 0) {
+    p <- draw_tsggplot_ci(p, ci_left, theme,
+      use_date_scale = use_date_scale,
+      x = tsl, x_range = global_x$x_range
+    )
+    if (length(ci_right) > 0 || band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()
     }
   }
 
-  if (!is.null(ci_right)) {
-    p <- draw_tsggplot_ci(p, ci_right, tt_r, use_date_scale = use_date_scale)
+  if (length(ci_right) > 0) {
+    ci_right <- lapply(ci_right, function(levels) {
+      lapply(levels, function(bounds) {
+        lapply(bounds, scale, right_min, right_max, left_min, left_max)
+      })
+    })
+    # Colours start at the first right-axis line's, or after those the left
+    # bands use, if they have more levels than there are left-axis lines
+    n_left_colors <- max(if (band_or_bar_fill) 0 else length(tsl), sum(lengths(ci_left)))
+    n_colors <- length(theme$ci_colors)
+    tt_r$ci_colors <- theme$ci_colors[(n_left_colors + seq_len(sum(lengths(ci_right))) - 1) %% n_colors + 1]
+    p <- draw_tsggplot_ci(p, ci_right, tt_r,
+      use_date_scale = use_date_scale, side = "right",
+      x = tsr, x_range = global_x$x_range
+    )
     if (band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()
     }
@@ -885,17 +916,16 @@ tsggplot.list <- function(...,
 
   # RIGHT PLOT #######################
   if (!is.null(tsr)) {
-    scale <- function(x, min1, max1, min2, max2) {
-      ((x - min1) / (max1 - min1)) * (max2 - min2) + min2
-    }
-    # Define the ranges
-    left_min <- min(left_y$y_range)
-    left_max <- max(left_y$y_range)
-    right_min <- min(right_y$y_range)
-    right_max <- max(right_y$y_range)
-
     # Apply the scaling function to the secondary data
     scaled_tsr <- lapply(tsr, scale, right_min, right_max, left_min, left_max)
+
+    if (band_or_bar_fill) {
+      # Opaque bars/areas would cover the right-axis bands. Only the layers
+      # are moved: adding the bands after the bars would make ggnewscale
+      # rename the bars' geom, which ggplotly() can't convert.
+      is_right_ci <- vapply(p$layers, function(l) identical(attr(l$data, "tsggplot_ci"), "right"), logical(1))
+      p$layers <- c(p$layers[!is_right_ci], p$layers[is_right_ci])
+    }
 
     # Add `tsr` as secondary time series
     p <- draw_tsggplot_lines(p, scaled_tsr, theme = tt_r, bandplot = FALSE, true_values = tsr, use_date_scale = use_date_scale)
