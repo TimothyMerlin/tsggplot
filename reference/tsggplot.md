@@ -46,8 +46,8 @@ tsggplot(
   list of confidence intervals for time series, drawn as bands around
   lines and as whiskers on single and grouped bars. Ignored with a
   warning for stacked bars. Only periods that have both a lower and an
-  upper bound are drawn. If a bar series and a `tsr` series have the
-  same name, the interval is drawn for the latter.
+  upper bound are drawn. If a series on the left axis and a `tsr` series
+  have the same name, the interval is drawn for the latter.
 
 - left_as_bar:
 

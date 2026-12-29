@@ -43,6 +43,10 @@
   ([\#1](https://github.com/TimothyMerlin/tsggplot/issues/1)). In bar
   and band charts they are drawn in front of the bars or areas.
 
+- If a line or area on the left axis and a right-axis series have the
+  same name, the `ci` of that name is drawn for the latter only, as with
+  bars. It was drawn for both and stretched the left axis.
+
 - Confidence bands no longer add a dark box to the legend keys of other
   series.
 
