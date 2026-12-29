@@ -13,6 +13,7 @@ tsggplot(
   relative_bar_chart = FALSE,
   left_as_band = FALSE,
   labs = NULL,
+  x_tick_text = NULL,
   find_ticks_function = "findTicks",
   overall_xlim = NULL,
   overall_ylim = NULL,
@@ -64,6 +65,18 @@ provide additional name-value pairs corresponding to aesthetics. See
 \code{\link[ggplot2]{labs}} for further details.
 Use \code{y_right} to set the label of the right-side y-axis
 (secondary axis), if present.}
+
+\item{x_tick_text}{text to draw below the labels of the x-axis, e.g. annual
+growth rates below the years. Either a vector named by period, such as
+\code{c("2024" = "1.2\%", "2025" = "0.9\%")}, or a data frame with
+the columns \code{x} (the period), \code{label} and optionally
+\code{colour}. A period can be a year (\code{"2024"}), quarter
+(\code{"2024 Q2"}), month (\code{"2024-04"}) or day
+(\code{"2024-04-15"}), and the text is centred below it. Text that
+would overlap an earlier one is left out, and so is that of a year
+whose own label doesn't fit on the axis. If some is missing, use a
+wider plot, or a smaller \code{x_tick_text_size} or
+\code{axis.text.x} (see \code{\link{init_tsggplot_theme}}).}
 
 \item{find_ticks_function}{function to compute ticks.}
 
@@ -151,6 +164,19 @@ tsggplot(list(Forecast = fc$pred),
     ub = fc$pred + 1.96 * fc$se
   ))),
   left_as_bar = TRUE
+)
+
+# quarterly growth with annual figures below the years, 2025 in orange
+growth <- ts(c(0.3, 0.5, 0.2, 0.4, 0.1, 0.3, 0.4, 0.2),
+  start = c(2024, 1), frequency = 4
+)
+tsggplot(list(Growth = growth),
+  left_as_bar = TRUE,
+  x_tick_text = data.frame(
+    x = c("2024", "2025"),
+    label = c("1.4\%", "1.0\%"),
+    colour = c("black", "#D55E00")
+  )
 )
 
 # it is a ggplot object, so ggplot2 layers can be added

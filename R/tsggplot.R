@@ -31,6 +31,17 @@
 #'        \code{\link[ggplot2]{labs}} for further details.
 #'        Use \code{y_right} to set the label of the right-side y-axis
 #'        (secondary axis), if present.
+#' @param x_tick_text text to draw below the labels of the x-axis, e.g. annual
+#'        growth rates below the years. Either a vector named by period, such as
+#'        \code{c("2024" = "1.2\%", "2025" = "0.9\%")}, or a data frame with
+#'        the columns \code{x} (the period), \code{label} and optionally
+#'        \code{colour}. A period can be a year (\code{"2024"}), quarter
+#'        (\code{"2024 Q2"}), month (\code{"2024-04"}) or day
+#'        (\code{"2024-04-15"}), and the text is centred below it. Text that
+#'        would overlap an earlier one is left out, and so is that of a year
+#'        whose own label doesn't fit on the axis. If some is missing, use a
+#'        wider plot, or a smaller \code{x_tick_text_size} or
+#'        \code{axis.text.x} (see \code{\link{init_tsggplot_theme}}).
 #' @param find_ticks_function function to compute ticks.
 #' @param overall_xlim integer overall x-axis limits, defaults to NULL.
 #' @param overall_ylim integer overall y-axis limits, defaults to NULL.
@@ -104,6 +115,19 @@
 #'   left_as_bar = TRUE
 #' )
 #'
+#' # quarterly growth with annual figures below the years, 2025 in orange
+#' growth <- ts(c(0.3, 0.5, 0.2, 0.4, 0.1, 0.3, 0.4, 0.2),
+#'   start = c(2024, 1), frequency = 4
+#' )
+#' tsggplot(list(Growth = growth),
+#'   left_as_bar = TRUE,
+#'   x_tick_text = data.frame(
+#'     x = c("2024", "2025"),
+#'     label = c("1.4%", "1.0%"),
+#'     colour = c("black", "#D55E00")
+#'   )
+#' )
+#'
 #' # it is a ggplot object, so ggplot2 layers can be added
 #' tsggplot(list(Passengers = AirPassengers)) +
 #'   ggplot2::labs(title = "Airline passengers")
@@ -133,6 +157,7 @@ tsggplot <- function(...,
                      relative_bar_chart = FALSE,
                      left_as_band = FALSE,
                      labs = NULL,
+                     x_tick_text = NULL,
                      find_ticks_function = "findTicks",
                      overall_xlim = NULL,
                      overall_ylim = NULL,
@@ -161,6 +186,7 @@ tsggplot.ts <- function(...,
                         relative_bar_chart = FALSE,
                         left_as_band = FALSE,
                         labs = NULL,
+                        x_tick_text = NULL,
                         find_ticks_function = "findTicks",
                         overall_xlim = NULL,
                         overall_ylim = NULL,
@@ -186,6 +212,7 @@ tsggplot.ts <- function(...,
     relative_bar_chart = relative_bar_chart,
     left_as_band = left_as_band,
     labs = labs,
+    x_tick_text = x_tick_text,
     find_ticks_function = find_ticks_function,
     manual_date_ticks = manual_date_ticks,
     overall_xlim = overall_xlim,
@@ -210,6 +237,7 @@ tsggplot.mts <- function(...,
                          relative_bar_chart = FALSE,
                          left_as_band = FALSE,
                          labs = NULL,
+                         x_tick_text = NULL,
                          find_ticks_function = "findTicks",
                          overall_xlim = NULL,
                          overall_ylim = NULL,
@@ -246,6 +274,7 @@ create a ts out of a row of a data.frame? Converting to single ts.")
       relative_bar_chart = relative_bar_chart,
       left_as_band = left_as_band,
       labs = labs,
+      x_tick_text = x_tick_text,
       find_ticks_function = find_ticks_function,
       overall_xlim = overall_xlim,
       overall_ylim = overall_ylim,
@@ -271,6 +300,7 @@ tsggplot.xts <- function(...,
                          relative_bar_chart = FALSE,
                          left_as_band = FALSE,
                          labs = NULL,
+                         x_tick_text = NULL,
                          find_ticks_function = "findTicks",
                          overall_xlim = NULL,
                          overall_ylim = NULL,
@@ -296,6 +326,7 @@ tsggplot.xts <- function(...,
     relative_bar_chart = relative_bar_chart,
     left_as_band = left_as_band,
     labs = labs,
+    x_tick_text = x_tick_text,
     find_ticks_function = find_ticks_function,
     manual_date_ticks = manual_date_ticks,
     overall_xlim = overall_xlim,
@@ -320,6 +351,7 @@ tsggplot.zoo <- function(...,
                          relative_bar_chart = FALSE,
                          left_as_band = FALSE,
                          labs = NULL,
+                         x_tick_text = NULL,
                          find_ticks_function = "findTicks",
                          overall_xlim = NULL,
                          overall_ylim = NULL,
@@ -346,6 +378,7 @@ tsggplot.zoo <- function(...,
     relative_bar_chart = relative_bar_chart,
     left_as_band = left_as_band,
     labs = labs,
+    x_tick_text = x_tick_text,
     find_ticks_function = find_ticks_function,
     manual_date_ticks = manual_date_ticks,
     overall_xlim = overall_xlim,
@@ -370,6 +403,7 @@ tsggplot.list <- function(...,
                           relative_bar_chart = FALSE,
                           left_as_band = FALSE,
                           labs = NULL,
+                          x_tick_text = NULL,
                           find_ticks_function = "findTicks",
                           overall_xlim = NULL,
                           overall_ylim = NULL,
@@ -586,6 +620,15 @@ tsggplot.list <- function(...,
   # their data lines up with the axis built below.
   use_date_scale <- global_x$dominant_freq %in% c("daily", "weekly", "hourly")
 
+  if (!is.null(x_tick_text)) {
+    if (inherits(theme$axis.line.x, "element_blank")) {
+      warning("`x_tick_text` is ignored, as the theme has no x-axis.", call. = FALSE)
+      x_tick_text <- NULL
+    } else {
+      x_tick_text <- prepare_x_tick_text(x_tick_text, global_x, theme$x_tick_text_color)
+    }
+  }
+
   # scale_x_date() would convert a POSIXct index via UTC, putting midnight
   # timestamps on the previous day in time zones ahead of UTC.
   if (global_x$dominant_freq %in% c("daily", "weekly")) {
@@ -787,7 +830,7 @@ tsggplot.list <- function(...,
       theme_args$axis.minor.ticks.length <- -theme$axis.ticks.length # draw minor ticks inward
       segment_length <- as.numeric(theme$axis.minor.ticks.length)
       segment_x_bottom <- theme$axis.minor.ticks.x.bottom
-      if (is.null(theme$axis.text.x$margin)) {
+      if (!inherits(theme$axis.text.x, "element_blank") && is.null(theme$axis.text.x$margin)) {
         theme_args$axis.text.x <- theme$axis.text.x
         theme_args$axis.text.x$margin <- margin(t = 10, unit = "pt")
       }
@@ -1034,6 +1077,7 @@ tsggplot.list <- function(...,
   }
 
   # Global X-Axis ###################
+  year_labels <- NULL
   if (!inherits(theme$axis.line.x, "element_blank")) {
     if (exists("segment_length")) {
       brks <- global_x$yearly_tick_pos
@@ -1066,6 +1110,12 @@ tsggplot.list <- function(...,
           mid_pts <- mid_all[is_valid]
           labs_pt <- global_x$year_labels_start[is_valid]
         }
+        year_labels <- data.frame(
+          x = mid_pts, label = as.character(labs_pt),
+          year = floor(as.numeric(if (length(brks) < 2) brks else brks[is_valid]) + 1e-6)
+        )
+        # ggplot2 drops labels outside of the axis
+        year_labels <- year_labels[mid_pts >= global_x$x_range[1] & mid_pts <= global_x$x_range[2], ]
       }
 
       # choose scale type depending on frequency
@@ -1254,6 +1304,11 @@ tsggplot.list <- function(...,
     # triggers an "Ignoring unknown labels" message on every build.
     lab_args$y_right <- NULL
     p <- p + do.call(ggplot2::labs, lab_args)
+  }
+
+  if (!is.null(x_tick_text)) {
+    x_tick_text <- align_with_years(x_tick_text, year_labels)
+    p <- draw_x_tick_text(p, x_tick_text, theme, global_x$dominant_freq, ticks = year_labels)
   }
 
   # Attach the axis metadata already computed above, so tsggplotly() can

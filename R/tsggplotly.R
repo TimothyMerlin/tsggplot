@@ -342,6 +342,11 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
   # The periods and values of the drawn series, for the hover text
   hover_entries <- do.call(c, lapply(unname(p$layers), function(l) attr(l$data, "tsggplot_hover")))
 
+  # Text below the tick labels becomes annotations, at the very end
+  is_tick_text <- vapply(p$layers, function(l) !is.null(attr(l$data, "tsggplot_x_tick_text")), logical(1))
+  tick_text <- if (any(is_tick_text)) attr(p$layers[[which(is_tick_text)[1]]]$data, "tsggplot_x_tick_text")
+  p$layers <- p$layers[!is_tick_text]
+
   # ggplotly() ignores labs(subtitle) altogether, added back below
   subtitle <- p$labels$subtitle
 
@@ -870,6 +875,17 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     first_line <- c(which(is_right_line), length(p$x$data) + 1)[1]
     before <- setdiff(seq_len(first_line - 1), on_top)
     p$x$data <- p$x$data[c(before, on_top, setdiff(seq_along(p$x$data), c(before, on_top)))]
+  }
+
+  if (!is.null(tick_text)) {
+    p <- add_plotly_x_tick_text(p, tick_text,
+      x_range = as.numeric(meta$global_x$x_range),
+      dominant_freq = meta$global_x$dominant_freq,
+      family = text_family,
+      width = dots$width %||% 700, height = dots$height %||% 400,
+      auto_ticks = x_tick_mode == "auto",
+      to_plotly_color = to_plotly_color
+    )
   }
 
   risky_families <- collect_risky_families(p$x$layout)

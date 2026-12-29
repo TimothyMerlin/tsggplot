@@ -186,6 +186,15 @@ palette_grey <- c(
 #' "#333333".
 #' @param sum_line_linetype integer line type of sum_as_line, defaults to 1.
 #' @param sum_line_linewidth numeric line width of sum_as_line, defaults to 3.
+#' @param x_tick_text_color character color of the text below the x tick labels
+#' (\code{x_tick_text} in \code{\link{tsggplot}}), where it doesn't set one
+#' itself. Defaults to "#333333".
+#' @param x_tick_text_fontface character font face of that text, "bold" (the
+#' default), "plain", "italic" or "bold.italic".
+#' @param x_tick_text_margin numeric gap between the x tick labels and that text
+#' in points. Larger values move the text down, negative ones up. Defaults to 4.
+#' @param x_tick_text_size numeric font size of that text in points, defaults
+#' to 11.
 #' @param yearly_ticks logical, should yearly ticks be shown. Defaults to TRUE.
 #' @param y_range_min_size numeric minimum size of the right y-axis range.
 #' If the range of the right-axis series is smaller, it is widened
@@ -302,6 +311,10 @@ init_tsggplot_theme <- function(
   quarterly_ticks = TRUE,
   range_must_not_cross_zero = TRUE,
   show_points = FALSE,
+  x_tick_text_color = palette_grey[["dark"]],
+  x_tick_text_fontface = "bold",
+  x_tick_text_margin = 4,
+  x_tick_text_size = 11,
   y_range_min_size = NULL,
   y_tick_force_integers = FALSE,
   y_tick_margin = 0.15,
