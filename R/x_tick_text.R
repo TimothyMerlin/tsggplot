@@ -443,6 +443,93 @@ draw_x_tick_text <- function(p, text, theme, dominant_freq, ticks = NULL) {
     theme(axis.text.x.bottom = room)
 }
 
+#' How far the x tick labels of a plotly figure reach below the axis
+#'
+#' @param p plotly figure
+#' @param dominant_freq as in getGlobalXInfo_tsggplot()
+#' @param auto_ticks logical, does plotly draw its own ticks?
+#' @return estimate in pixels
+#' @noRd
+plotly_tick_label_bottom <- function(p, dominant_freq, auto_ticks) {
+  xaxis <- p$x$layout$xaxis
+  tick_size <- xaxis$tickfont$size %||% 16
+  # Plotly adds a second line, e.g. the year, to labels of days and hours
+  labels <- if (auto_ticks) {
+    if (dominant_freq %in% c("daily", "weekly", "hourly")) "Mar 31\n2024" else "Jul 2024"
+  } else {
+    gsub("<br\\s*/?>", "\n", as.character(xaxis$ticktext))
+  }
+  labels <- c(labels[nzchar(labels)], "2024")
+  lines <- 1 + lengths(regmatches(labels, gregexpr("\n", labels)))
+  px <- 96 / 72.27
+  label_width <- measure_text(labels, grid::gpar(fontsize = tick_size / px))$width * px
+  angle <- suppressWarnings(as.numeric(xaxis$tickangle %||% 0))
+  if (is.na(angle)) angle <- 0
+  angle <- angle / 180 * pi
+  height <- max(abs(sin(angle)) * label_width + abs(cos(angle)) * 1.2 * tick_size * lines)
+  # Plotly leaves more space above turned labels
+  1 + 8 * abs(sin(angle)) + height + if (auto_ticks) 5 else 0
+}
+
+#' Keep the legend of a plotly figure clear of what is below the x-axis
+#'
+#' Plotly places a legend at a fraction of the panel's height, but the title of
+#' the axis at a distance in pixels, so that they overlap in small figures. The
+#' legend is placed for the assumed height here, and a script in the figure
+#' keeps the distance at any other. It leaves a legend alone that was moved by
+#' someone else.
+#'
+#' @param p plotly figure
+#' @param bottom how far tick labels and text reach below the axis, in pixels
+#' @param height assumed height of the figure in pixels
+#' @noRd
+place_plotly_legend <- function(p, bottom, height) {
+  title <- p$x$layout$xaxis$title
+  if (nzchar(title$text %||% "")) {
+    if (is.null(title$standoff)) p$x$layout$xaxis$title$standoff <- 8
+    lines <- 1 + lengths(regmatches(title$text, gregexpr("<br\\s*/?>|\n", title$text)))
+    bottom <- bottom + 8 + 1.3 * (title$font$size %||% 14) * lines
+  }
+  distance <- bottom + 8
+
+  is_below <- vapply(c("legend", "legend2"), function(l) {
+    y <- p$x$layout[[l]]$y
+    is.numeric(y) && y < 0
+  }, logical(1))
+  legends <- names(is_below)[is_below]
+  if (length(legends) == 0) {
+    return(p)
+  }
+  y <- min(p$x$layout[[legends[1]]]$y, -distance / max(100, height - 120))
+  for (legend in legends) p$x$layout[[legend]]$y <- y
+
+  htmlwidgets::onRender(p, "
+    function(el, x, data) {
+      var last = data.y, moves = 0, size = '';
+      function place() {
+        var full = el._fullLayout;
+        if (!full || !full._size || !full.showlegend) return;
+        // moving the legend changes the panel's height, so this takes a few
+        // rounds for each size of the figure
+        var now = full.width + 'x' + full.height;
+        if (now !== size) { size = now; moves = 0; }
+        if (moves >= 8) return;
+        var y = -data.distance / full._size.h, update = {};
+        data.legends.forEach(function(name) {
+          var legend = el.layout[name];
+          if (!legend || Math.abs(legend.y - last) > 1e-6) return;
+          if (Math.abs(legend.y - y) * full._size.h > 1) update[name + '.y'] = y;
+        });
+        if (Object.keys(update).length === 0) return;
+        last = y;
+        moves += 1;
+        Plotly.relayout(el, update);
+      }
+      el.on('plotly_afterplot', place);
+      place();
+    }", data = list(legends = as.list(legends), distance = distance, y = y))
+}
+
 #' Add the text below the x tick labels to a plotly figure
 #'
 #' @param p plotly figure
@@ -450,12 +537,15 @@ draw_x_tick_text <- function(p, text, theme, dominant_freq, ticks = NULL) {
 #' @param x_range numeric range of the x-axis
 #' @param dominant_freq as in getGlobalXInfo_tsggplot()
 #' @param family CSS font family
-#' @param width,height assumed size of the figure in pixels, to leave out
-#'   overlapping text and to move the legend
+#' @param width assumed width of the figure in pixels, to leave out overlapping
+#'   text
+#' @param label_bottom from plotly_tick_label_bottom()
 #' @param auto_ticks logical, does plotly draw its own ticks?
 #' @param to_plotly_color function to convert a colour
+#' @return list with the figure (p), and how far the text reaches below the
+#'   axis in pixels (bottom)
 #' @noRd
-add_plotly_x_tick_text <- function(p, info, x_range, dominant_freq, family, width, height,
+add_plotly_x_tick_text <- function(p, info, x_range, dominant_freq, family, width, label_bottom,
                                    auto_ticks, to_plotly_color) {
   text <- info$text
   if (!auto_ticks && !is.null(info$ticks)) {
@@ -467,7 +557,7 @@ add_plotly_x_tick_text <- function(p, info, x_range, dominant_freq, family, widt
     text <- text[!vapply(text$position, is_near, logical(1), x = hidden), ]
   }
   if (nrow(text) == 0) {
-    return(p)
+    return(list(p = p, bottom = label_bottom))
   }
   px <- 96 / 72.27
   size <- info$size * px
@@ -512,25 +602,7 @@ add_plotly_x_tick_text <- function(p, info, x_range, dominant_freq, family, widt
   if (grepl("italic", info$fontface)) label <- paste0("<i>", label, "</i>")
 
   gap <- info$gap * px
-  offset <- gap
-  if (info$has_labels) {
-    tick_size <- p$x$layout$xaxis$tickfont$size %||% 16
-    # Plotly adds a second line, e.g. the year, to labels of days and hours
-    labels <- if (auto_ticks) {
-      if (dominant_freq %in% c("daily", "weekly", "hourly")) "Mar 31\n2024" else "Jul 2024"
-    } else {
-      gsub("<br\\s*/?>", "\n", as.character(p$x$layout$xaxis$ticktext))
-    }
-    labels <- c(labels[nzchar(labels)], "2024")
-    lines <- 1 + lengths(regmatches(labels, gregexpr("\n", labels)))
-    label_width <- measure_text(labels, grid::gpar(fontsize = tick_size / px))$width * px
-    angle <- suppressWarnings(as.numeric(p$x$layout$xaxis$tickangle %||% 0))
-    if (is.na(angle)) angle <- 0
-    angle <- angle / 180 * pi
-    # Plotly leaves more space above turned labels
-    offset <- offset + 1 + 8 * abs(sin(angle)) + max(abs(sin(angle)) * label_width + abs(cos(angle)) * 1.2 * tick_size * lines)
-  }
-  if (auto_ticks) offset <- offset + 5
+  offset <- gap + if (info$has_labels) label_bottom else if (auto_ticks) 5 else 0
   annotations <- lapply(seq_along(x), function(i) {
     list(
       text = label[i], showarrow = FALSE, borderpad = 0,
@@ -545,15 +617,6 @@ add_plotly_x_tick_text <- function(p, info, x_range, dominant_freq, family, widt
   room <- max(0, text_height + gap)
   p$x$layout$margin$b <- max((margins$b %||% 0) + room, offset + text_height + 4)
   p$x$layout$margin$r <- max(margins$r %||% 0, if (overhang > 0) overhang + 4)
-  has_title <- nzchar(p$x$layout$xaxis$title$text %||% "")
-  if (has_title) p$x$layout$xaxis$title$standoff <- room + 8
-  panel_height <- max(100, height - 120)
-  below <- offset + text_height + 8 + if (has_title) 20 else 0
-  for (legend in intersect(c("legend", "legend2"), names(p$x$layout))) {
-    y <- p$x$layout[[legend]]$y
-    if (is.numeric(y) && y < 0) {
-      p$x$layout[[legend]]$y <- min(y - room / panel_height, -below / panel_height)
-    }
-  }
-  p
+  if (nzchar(p$x$layout$xaxis$title$text %||% "")) p$x$layout$xaxis$title$standoff <- room + 8
+  list(p = p, bottom = offset + text_height)
 }
