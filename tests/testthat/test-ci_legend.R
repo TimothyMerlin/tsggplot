@@ -30,6 +30,17 @@ charts <- list(
   )
 )
 
+test_that("ci_legend = FALSE brings back the layout without a ci", {
+  box <- function(ci, ...) {
+    p <- tsggplot(list(A = qu),
+      tsr = list(B = qu * 10), ci = ci, left_as_bar = TRUE, theme = init_tsggplot_theme(...)
+    )
+    p$theme$legend.box
+  }
+  expect_equal(box(list(A = band(qu))), "vertical")
+  expect_equal(box(list(A = band(qu)), ci_legend = FALSE), box(NULL))
+})
+
 for (name in names(charts)) {
   test_that(paste("ci_legend = FALSE only removes the ci from the legend:", name), {
     draw <- function(...) do.call(tsggplot, c(charts[[name]], list(theme = init_tsggplot_theme(...))))

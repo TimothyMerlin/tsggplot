@@ -12,7 +12,8 @@
 #' @param digits NULL, or number of decimals, for both axes or the left and
 #' right one. NA is the same as NULL for one axis.
 #' @param side 1 for the left axis, 2 for the right one
-#' @return \code{ticks} if they're fine as they are, else a character vector
+#' @return \code{ticks} if they're fine as they are (but with an exact 0), else a
+#' character vector
 #' @noRd
 y_tick_labels <- function(ticks, digits = NULL, side = 1) {
   if (!is.null(digits)) {
@@ -33,8 +34,10 @@ y_tick_labels <- function(ticks, digits = NULL, side = 1) {
     return(formatC(round(ticks, digits) + 0, format = "f", digits = digits))
   }
 
-  is_long <- abs(signif(ticks, 6) - ticks) > 1e-9 * max(abs(ticks))
   gaps <- diff(sort(unique(ticks)))
+  # e.g. 5.55e-17 instead of 0, from seq(-0.3, 0.3, 0.1)
+  if (length(gaps) > 0) ticks[abs(ticks) < 1e-9 * max(gaps)] <- 0
+  is_long <- abs(signif(ticks, 6) - ticks) > 1e-9 * max(abs(ticks))
   if (!any(is_long) || length(gaps) == 0) {
     return(ticks)
   }

@@ -34,6 +34,21 @@ test_that("short tick labels are left alone", {
   expect_equal(y_tick_labels(c(1000.125, 1000.25)), c("1000.125", "1000.25"))
 })
 
+test_that("a tick that is almost zero is labelled 0", {
+  ticks <- seq(-0.3, 0.3, 0.1)
+  expect_false(ticks[4] == 0)
+  p <- tsggplot(list(A = qu / 20),
+    tsr = list(B = qu / 20), manual_value_ticks_l = ticks, manual_value_ticks_r = ticks
+  )
+  expected <- c("-0.3", "-0.2", "-0.1", "0", "0.1", "0.2", "0.3")
+  expect_equal(labels_of(p), expected)
+  expect_equal(labels_of(p, "y.sec"), expected)
+  layout <- plotly::plotly_build(tsggplotly(p))$x$layout
+  expect_equal(as.character(layout$yaxis2$ticktext), expected)
+  # small, but not next to the others
+  expect_equal(y_tick_labels(c(0, 1e-12, 2e-12)), c(0, 1e-12, 2e-12))
+})
+
 test_that("y_tick_digits sets the decimals of both or each axis", {
   p <- chart(y_tick_digits = 1)
   expect_equal(labels_of(p), c("-1.4", "0.5", "2.4", "4.3", "6.2"))
