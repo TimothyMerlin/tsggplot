@@ -7,8 +7,10 @@ draw_tsggplot_lines <- function(p, x, theme, bandplot = FALSE, true_values = NUL
   # "harmonize" all ts, range wise
   if (bandplot) {
     x_mat <- do.call(merge, x)
-    x_mat[is.na(x_mat)] <- 0
     x_names <- names(x)
+    # for the hover text, periods a series doesn't cover aren't 0
+    true_values <- as.list(x_mat)
+    x_mat[is.na(x_mat)] <- 0
     x <- as.list(x_mat)
     x <- setNames(x, x_names)
   }
@@ -24,6 +26,7 @@ draw_tsggplot_lines <- function(p, x, theme, bandplot = FALSE, true_values = NUL
     # for hover text has to come from the pre-rescale series instead of
     # from yy, which by this point holds the rescaled number.
     hover_yy <- if (!is.null(true_values)) as.numeric(true_values[[i]]) else yy
+    period <- period_labels(x[[i]])
 
     if (theme$line_to_middle) xx <- xx + getLineToMiddleShift(x[[i]], use_date_scale = use_date_scale)
 
@@ -32,6 +35,7 @@ draw_tsggplot_lines <- function(p, x, theme, bandplot = FALSE, true_values = NUL
       xx <- xx[!yy_na]
       yy <- yy[!yy_na]
       hover_yy <- hover_yy[!yy_na]
+      period <- period[!yy_na]
     }
 
     df <- data.frame(
@@ -42,15 +46,16 @@ draw_tsggplot_lines <- function(p, x, theme, bandplot = FALSE, true_values = NUL
     )
 
     if (!bandplot) {
-      # Custom hover text, kept as a plain data column rather than an aes()
-      # mapping -- tsggplotly() picks it up from the layer data directly
-      # (see text_by_series there) and injects it into the plotly trace,
-      # instead of mapping it here where it would trigger a ggplot2
-      # "Ignoring unknown aesthetics: text" warning on every ordinary
-      # (non-plotly) tsggplot() call.
-      df$text <- paste("value:", hover_yy)
+      # Kept next to the data rather than in an aes() mapping, which would
+      # trigger a ggplot2 "Ignoring unknown aesthetics: text" warning on
+      # every ordinary (non-plotly) tsggplot() call.
+      line_df <- df
+      attr(line_df, "tsggplot_hover") <- list(hover_entry(
+        series[i], "line", xx, yy, period, hover_yy,
+        side = if (is.null(true_values)) "left" else "right"
+      ))
       p <- p + geom_line(
-        data = df,
+        data = line_df,
         aes(
           x = .data$time,
           y = .data$value,
@@ -62,8 +67,12 @@ draw_tsggplot_lines <- function(p, x, theme, bandplot = FALSE, true_values = NUL
 
       # Optionally add points
       if (theme$show_points[i]) {
+        point_df <- df
+        attr(point_df, "tsggplot_hover") <- list(
+          hover_entry("", "points", xx, yy, period, hover_yy)
+        )
         p <- p + geom_point(
-          data = df,
+          data = point_df,
           aes(
             x = .data$time,
             y = .data$value
@@ -78,6 +87,9 @@ draw_tsggplot_lines <- function(p, x, theme, bandplot = FALSE, true_values = NUL
         ymin = band_low,
         ymax = band_high,
         series = factor(series[i], levels = series)
+      )
+      attr(df_band, "tsggplot_hover") <- list(
+        hover_entry(series[i], "area", xx, band_high, period, hover_yy)
       )
 
       p <- p + geom_ribbon(
@@ -103,6 +115,12 @@ draw_sum_as_ggline <- function(p, x, theme = NULL, use_date_scale = FALSE) {
   )
   if (theme$line_to_middle) df$xx <- df$xx + getLineToMiddleShift(x, use_date_scale = use_date_scale)
 
+  if (!is.null(theme$sum_legend)) df$series <- theme$sum_legend
+  attr(df, "tsggplot_hover") <- list(hover_entry(
+    if (is.null(theme$sum_legend)) "" else theme$sum_legend,
+    "line", df$xx, df$yy, period_labels(x), df$yy
+  ))
+
   if (is.null(theme$sum_legend)) {
     # no label -> constant colour, no legend entry
     return(p + geom_line(
@@ -119,7 +137,6 @@ draw_sum_as_ggline <- function(p, x, theme = NULL, use_date_scale = FALSE) {
 
   # mapped colour gives the line a legend entry; the value is set by the
   # caller's scale_color_manual() in tsggplot.list()
-  df$series <- theme$sum_legend
   p + geom_line(
     data = df,
     aes(

@@ -13,6 +13,11 @@ draw_tsggplot_bars <- function(p, x, group_bar_chart = FALSE, theme = NULL, use_
     )
   }))
 
+  attr(data, "tsggplot_hover") <- lapply(seq_len(n_ts), function(i) {
+    d <- data[data$series == series[i], ]
+    hover_entry(series[i], "bar", d$time, d$value, period_labels(x[[i]]), d$value)
+  })
+
   if (group_bar_chart && n_ts > 1) {
     position <- position_dodge2(padding = theme$bar_gap, preserve = "single")
   } else {

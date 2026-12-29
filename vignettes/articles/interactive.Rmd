@@ -22,6 +22,17 @@ tsggplotly(p)
 The series are named in the legend, not on the axes. To show the axis titles
 set through `labs` (`x`, `y`, `y_right`), pass `axis_titles = TRUE`.
 
+Hovering over a point shows its series, period and value. `hover_digits` sets
+the number of decimals, also separately for each axis, and `hover_format` the
+layout:
+
+```{r}
+tsggplotly(p,
+  hover_digits = c(left = 0, right = 3),
+  hover_format = "%series%, %period%: %value%"
+)
+```
+
 Pass `x_tick_mode = "auto"` to let Plotly pick its own tick positions
 dynamically as you zoom, instead of tsggplot's default fixed yearly ticks.
 

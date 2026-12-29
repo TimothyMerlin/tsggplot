@@ -4,7 +4,14 @@
 \alias{tsggplotly}
 \title{Convert ggplot2 time series object to plotly object}
 \usage{
-tsggplotly(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FALSE)
+tsggplotly(
+  p,
+  ...,
+  x_tick_mode = c("thin", "auto"),
+  axis_titles = FALSE,
+  hover_digits = 2,
+  hover_format = "\%series\%<br>\%period\%: \%value\%"
+)
 }
 \arguments{
 \item{p}{ggplot2 figure, as returned by \code{\link{tsggplot}}. If it has
@@ -32,6 +39,15 @@ month/day labels once zoomed in, instead of decimal years like
 \code{labs} (\code{x}, \code{y}, \code{y_right}) in the interactive
 plot? Defaults to \code{FALSE}, so the axes stay unnamed and the series
 are identified by the legend and the hover text.}
+
+\item{hover_digits}{number of decimals of the values in the hover text.
+Either one number or one for each axis, e.g.
+\code{c(left = 1, right = 0)}. Defaults to 2.}
+
+\item{hover_format}{character template for the hover text of the series.
+May contain the placeholders \code{\%series\%}, \code{\%period\%} (e.g.
+2023, 2023 Q2, 2023-04 or 2023-04-15, depending on the series'
+frequency) and \code{\%value\%}, and \code{<br>} for a new line.}
 }
 \value{
 A \code{plotly} htmlwidget, as returned by
@@ -55,5 +71,11 @@ tsggplotly(p)
 
 # let Plotly place date-aware ticks as you zoom
 tsggplotly(p, x_tick_mode = "auto")
+
+# hover text on one line, without decimals for the left axis
+tsggplotly(p,
+  hover_digits = c(left = 0, right = 3),
+  hover_format = "\%series\%, \%period\%: \%value\%"
+)
 
 }

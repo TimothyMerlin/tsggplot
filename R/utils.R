@@ -1,3 +1,6 @@
+# Only part of base R since 4.4.0
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
 #' Compute Decimal Time from a ts Period Vector
 #'
 #' Standard ts object use a vector of length two to store a period. E.g. 2010,1 means first quarter of 2010,

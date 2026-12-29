@@ -159,6 +159,13 @@ fix_font_family_aliases <- function(x, aliases) {
 #'   \code{labs} (\code{x}, \code{y}, \code{y_right}) in the interactive
 #'   plot? Defaults to \code{FALSE}, so the axes stay unnamed and the series
 #'   are identified by the legend and the hover text.
+#' @param hover_digits number of decimals of the values in the hover text.
+#'   Either one number or one for each axis, e.g.
+#'   \code{c(left = 1, right = 0)}. Defaults to 2.
+#' @param hover_format character template for the hover text of the series.
+#'   May contain the placeholders \code{\%series\%}, \code{\%period\%} (e.g.
+#'   2023, 2023 Q2, 2023-04 or 2023-04-15, depending on the series'
+#'   frequency) and \code{\%value\%}, and \code{<br>} for a new line.
 #' @details If the theme's \code{text} font family is a single font name
 #'   with no CSS fallback (e.g. \code{"Comic Sans MS"} rather than
 #'   \code{"Comic Sans MS, cursive"}), this warns that the viewer's browser
@@ -177,13 +184,24 @@ fix_font_family_aliases <- function(x, aliases) {
 #' # let Plotly place date-aware ticks as you zoom
 #' tsggplotly(p, x_tick_mode = "auto")
 #'
+#' # hover text on one line, without decimals for the left axis
+#' tsggplotly(p,
+#'   hover_digits = c(left = 0, right = 3),
+#'   hover_format = "%series%, %period%: %value%"
+#' )
+#'
 #' @importFrom ggplot2 calc_element
 #' @importFrom plotly ggplotly layout
 #' @importFrom utils modifyList
 #'
 #' @export
-tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FALSE) {
+tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FALSE,
+                       hover_digits = 2, hover_format = "%series%<br>%period%: %value%") {
   x_tick_mode <- match.arg(x_tick_mode)
+  hover_digits <- check_hover_digits(hover_digits)
+  if (!is.character(hover_format) || length(hover_format) != 1 || is.na(hover_format)) {
+    stop("`hover_format` must be a single string.", call. = FALSE)
+  }
   dots <- list(...)
   meta <- attr(p, "tsggplot_meta")
 
@@ -321,21 +339,8 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
 
   legend_position <- p$theme$legend.position
 
-  # Collect each series' custom hover text ("value: ...") from the line/point
-  # layer data before conversion. It's a plain data column, not an aes()
-  # mapping (mapping it would make ggplot2 warn "Ignoring unknown
-  # aesthetics" on every ordinary, non-plotly tsggplot() call), so ggplotly()
-  # has no way to pick it up on its own -- it's injected into the matching
-  # trace by name below instead.
-  text_by_series <- list()
-  for (l in p$layers) {
-    d <- l$data
-    if (is.data.frame(d) && !is.null(d$text) && !is.null(d$series)) {
-      for (s in levels(d$series)) {
-        text_by_series[[s]] <- as.character(d$text[as.character(d$series) == s])
-      }
-    }
-  }
+  # The periods and values of the drawn series, for the hover text
+  hover_entries <- do.call(c, lapply(unname(p$layers), function(l) attr(l$data, "tsggplot_hover")))
 
   # ggplotly() ignores labs(subtitle) altogether, added back below
   subtitle <- p$labels$subtitle
@@ -487,6 +492,11 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     p$x$data <- p$x$data[!is_tm]
   }
 
+  # Before "auto" tick mode changes the unit of the traces' x
+  p$x$data <- set_hover_text(p$x$data, hover_entries, hover_format, hover_digits,
+    as_datetime = identical(meta$global_x$dominant_freq, "hourly")
+  )
+
   # First, so the bands stay behind the lines
   p$x$data <- c(ci_traces, p$x$data)
 
@@ -607,16 +617,6 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
       # one -- direct assignment here, like the ticktext mutation above,
       # actually sticks.
       if (length(tick_shapes) > 0) p$x$layout$shapes <- tick_shapes
-    }
-  }
-
-  # not the bands, which come first and may be labelled like their series
-  for (i in setdiff(seq_along(p$x$data), seq_along(ci_traces))) {
-    nm <- p$x$data[[i]]$name
-    txt <- text_by_series[[nm]]
-    if (!is.null(txt) && length(txt) == length(p$x$data[[i]]$x)) {
-      p$x$data[[i]]$text <- txt
-      p$x$data[[i]]$hoverinfo <- "text"
     }
   }
 
@@ -818,18 +818,14 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     )
   }
 
-  # rename legend items (the bands, which come first, already have their label)
+  # rename legend items (the bands, which come first, already have their label,
+  # and the series got their real name with the hover text)
+  series_names <- vapply(hover_entries, `[[`, character(1), "name")
   for (i in setdiff(seq_along(p$x$data), seq_along(ci_traces))) {
     name <- p$x$data[[i]]$name
 
-    if (!is.null(name)) {
-      # Remove leading/trailing parentheses
-      name <- gsub("^\\(|\\)$", "", name)
-
-      # Remove trailing ", 1" or ",\\s*\\d+"
-      name <- sub(",\\s*\\d+$", "", name)
-
-      p$x$data[[i]]$name <- name
+    if (!is.null(name) && !name %in% series_names) {
+      p$x$data[[i]]$name <- clean_trace_name(name)
     }
   }
 

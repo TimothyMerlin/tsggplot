@@ -25,21 +25,20 @@ test_that("tsggplotly", {
   built <- plotly::plotly_build(fig)
   traces <- setNames(built$x$data, sapply(built$x$data, function(d) if (is.null(d$name)) "" else d$name))
 
-  # the custom "value: ..." hover text (not ggplotly's raw default) is
-  # present, and matches the true (un-rescaled) series values -- for the
+  # the custom hover text (not ggplotly's raw default) is present, and matches the true (un-rescaled) series values -- for the
   # secondary-axis series in particular, the trace's y data is rescaled
   # into the left axis's numeric range, so the hover text has to be
   # sourced from the original values instead
   expect_equal(traces[["AirPassengers"]]$hoverinfo, "text")
   expect_equal(
     traces[["AirPassengers"]]$text,
-    paste("value:", as.numeric(AirPassengers)),
+    sprintf("AirPassengers<br>%s: %.2f", format(zoo::as.yearmon(time(AirPassengers)), "%Y-%m"), AirPassengers),
     ignore_attr = TRUE
   )
   expect_equal(traces[["JohnsonJohnson"]]$hoverinfo, "text")
   expect_equal(
     traces[["JohnsonJohnson"]]$text,
-    paste("value:", as.numeric(JohnsonJohnson)),
+    sprintf("JohnsonJohnson<br>%s: %.2f", format(zoo::as.yearqtr(time(JohnsonJohnson)), "%Y Q%q"), JohnsonJohnson),
     ignore_attr = TRUE
   )
 
