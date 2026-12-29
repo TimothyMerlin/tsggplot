@@ -2,8 +2,24 @@
 
 ## tsggplot (development version)
 
+- The hover text of
+  [`tsggplotly()`](https://timothymerlin.github.io/tsggplot/reference/tsggplotly.md)
+  shows the series, period and value, e.g. “GDP”, “2023 Q2: 0.25”, for
+  all chart types. The new arguments `hover_digits` and `hover_format`
+  change the number of decimals and the layout. Added text layers have
+  no hover text
+  ([\#4](https://github.com/TimothyMerlin/tsggplot/issues/4)).
+
+- The hover text of right-axis series in bar and band charts shows their
+  real values, not those rescaled to the left axis
+  ([\#4](https://github.com/TimothyMerlin/tsggplot/issues/4)).
+
 - Bars keep their width with `tsggplotly(x_tick_mode = "auto")`, where
   they were drawn as hairlines.
+
+- [`tsggplotly()`](https://timothymerlin.github.io/tsggplot/reference/tsggplotly.md)
+  no longer cuts off series names that end in a parenthesis or in a
+  comma and a number.
 
 - `ci` is drawn as whiskers on single and grouped bars, styled by the
   new theme options `ci_bar_color`, `ci_bar_linewidth` and

@@ -39,7 +39,10 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="tsggplot-development-version">tsggplot (development version)<a class="anchor" aria-label="anchor" href="#tsggplot-development-version"></a></h2>
-<ul><li><p>Bars keep their width with <code>tsggplotly(x_tick_mode = "auto")</code>, where they were drawn as hairlines.</p></li>
+<ul><li><p>The hover text of <code><a href="../reference/tsggplotly.html">tsggplotly()</a></code> shows the series, period and value, e.g. “GDP”, “2023 Q2: 0.25”, for all chart types. The new arguments <code>hover_digits</code> and <code>hover_format</code> change the number of decimals and the layout. Added text layers have no hover text (<a href="https://github.com/TimothyMerlin/tsggplot/issues/4" class="external-link">#4</a>).</p></li>
+<li><p>The hover text of right-axis series in bar and band charts shows their real values, not those rescaled to the left axis (<a href="https://github.com/TimothyMerlin/tsggplot/issues/4" class="external-link">#4</a>).</p></li>
+<li><p>Bars keep their width with <code>tsggplotly(x_tick_mode = "auto")</code>, where they were drawn as hairlines.</p></li>
+<li><p><code><a href="../reference/tsggplotly.html">tsggplotly()</a></code> no longer cuts off series names that end in a parenthesis or in a comma and a number.</p></li>
 <li><p><code>ci</code> is drawn as whiskers on single and grouped bars, styled by the new theme options <code>ci_bar_color</code>, <code>ci_bar_linewidth</code> and <code>ci_bar_width</code>. For stacked bars it is ignored with a warning, instead of silently (<a href="https://github.com/TimothyMerlin/tsggplot/issues/2" class="external-link">#2</a>).</p></li>
 <li><p>Confidence bands of right-axis series are drawn on the right axis’ scale, next to their series, instead of on the left axis’ scale (<a href="https://github.com/TimothyMerlin/tsggplot/issues/1" class="external-link">#1</a>). In bar and band charts they are drawn in front of the bars or areas.</p></li>
 <li><p>Confidence bands no longer add a dark box to the legend keys of other series.</p></li>
