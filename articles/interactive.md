@@ -17,6 +17,17 @@ p <- tsggplot(list("Driver deaths" = UKDriverDeaths),
 tsggplotly(p)
 ```
 
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+
 The series are named in the legend, not on the axes. To show the axis
 titles set through `labs` (`x`, `y`, `y_right`), pass
 `axis_titles = TRUE`.
@@ -30,6 +41,17 @@ ticks.
 tsggplotly(p, x_tick_mode = "auto")
 ```
 
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+
 Bar charts (stacked, grouped, with `sum_as_line`, …) convert the same
 way.
 
@@ -41,3 +63,11 @@ tsb2 <- ts(runif(30, 0, 50), start = c(2010, 1), frequency = 4)
 tsb3 <- ts(runif(30, 0, 50), start = c(2010, 1), frequency = 4)
 tsggplotly(tsggplot(tsb1, tsb2, tsb3, left_as_bar = TRUE))
 ```
+
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
+    ## Warning in .local(x, ...): No method asJSON S3 class: formula
