@@ -2,6 +2,9 @@
 
 ## tsggplot (development version)
 
+- The legend of `tsggplotly(axis_titles = TRUE)` keeps its distance to
+  the title of the x-axis at any size. They overlapped in small figures.
+
 - The x-axis of hourly series ends shortly after the data, instead of at
   the end of the year. The new default `"auto"` of the theme option
   `fill_year_with_nas` fills the year for all other series, as before.
