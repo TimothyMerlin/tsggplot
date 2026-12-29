@@ -1,6 +1,50 @@
 # Only part of base R since 4.4.0
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+#' Labels of y ticks
+#'
+#' Only the labels are rounded, the ticks stay at their positions. Without
+#' \code{digits}, ticks of up to 6 significant digits are their own labels.
+#' Longer ones get as few decimals as possible without moving a label by more
+#' than 1 percent of the gap between ticks.
+#'
+#' @param ticks numeric vector
+#' @param digits NULL, or number of decimals, for both axes or the left and
+#' right one. NA is the same as NULL for one axis.
+#' @param side 1 for the left axis, 2 for the right one
+#' @return \code{ticks} if they're fine as they are, else a character vector
+#' @noRd
+y_tick_labels <- function(ticks, digits = NULL, side = 1) {
+  if (!is.null(digits)) {
+    valid <- length(digits) %in% 1:2 && (is.numeric(digits) || all(is.na(digits))) &&
+      all(is.na(digits) | (digits >= 0 & digits <= 15 & digits == round(digits)))
+    if (!valid) {
+      stop(
+        "`y_tick_digits` must be a whole number from 0 to 15, or two of them ",
+        "for the left and right axis.",
+        call. = FALSE
+      )
+    }
+    digits <- rep_len(digits, 2)[side]
+  }
+
+  # adding 0 turns -0 into 0
+  if (!is.null(digits) && !is.na(digits)) {
+    return(formatC(round(ticks, digits) + 0, format = "f", digits = digits))
+  }
+
+  is_long <- abs(signif(ticks, 6) - ticks) > 1e-9 * max(abs(ticks))
+  gaps <- diff(sort(unique(ticks)))
+  if (!any(is_long) || length(gaps) == 0) {
+    return(ticks)
+  }
+  digits <- 0
+  while (digits < 15 && any(abs(round(ticks, digits) - ticks) > 0.01 * min(gaps))) {
+    digits <- digits + 1
+  }
+  vapply(round(ticks, digits) + 0, format, character(1), digits = 15, scientific = FALSE)
+}
+
 #' Compute Decimal Time from a ts Period Vector
 #'
 #' Standard ts object use a vector of length two to store a period. E.g. 2010,1 means first quarter of 2010,

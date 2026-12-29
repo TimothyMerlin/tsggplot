@@ -795,6 +795,8 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
           # axis has no special significance beyond being part of the range.
           zeroline = FALSE
         ),
+        # Plotly formats the ticks itself, unless their labels were rounded
+        if (is.character(meta$right_y$y_labels)) list(ticktext = meta$right_y$y_labels),
         resolve_axis_line("axis.line.y.right")
       )
     )
