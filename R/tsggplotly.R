@@ -877,15 +877,22 @@ tsggplotly <- function(p, ..., x_tick_mode = c("thin", "auto"), axis_titles = FA
     p$x$data <- p$x$data[c(before, on_top, setdiff(seq_along(p$x$data), c(before, on_top)))]
   }
 
-  if (!is.null(tick_text)) {
-    p <- add_plotly_x_tick_text(p, tick_text,
-      x_range = as.numeric(meta$global_x$x_range),
-      dominant_freq = meta$global_x$dominant_freq,
-      family = text_family,
-      width = dots$width %||% 700, height = dots$height %||% 400,
-      auto_ticks = x_tick_mode == "auto",
-      to_plotly_color = to_plotly_color
-    )
+  if (!is.null(tick_text) || nzchar(p$x$layout$xaxis$title$text %||% "")) {
+    auto_ticks <- x_tick_mode == "auto"
+    bottom <- plotly_tick_label_bottom(p, meta$global_x$dominant_freq %||% "ts", auto_ticks)
+    if (!is.null(tick_text)) {
+      with_text <- add_plotly_x_tick_text(p, tick_text,
+        x_range = as.numeric(meta$global_x$x_range),
+        dominant_freq = meta$global_x$dominant_freq,
+        family = text_family,
+        width = dots$width %||% 700, label_bottom = bottom,
+        auto_ticks = auto_ticks,
+        to_plotly_color = to_plotly_color
+      )
+      p <- with_text$p
+      bottom <- with_text$bottom
+    }
+    p <- place_plotly_legend(p, bottom, height = dots$height %||% 400)
   }
 
   risky_families <- collect_risky_families(p$x$layout)
