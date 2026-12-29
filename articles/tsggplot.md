@@ -488,8 +488,9 @@ tsggplot(missings,
 
 #### Fill up Year With NAs
 
-`fill_year_with_nas` defaults to `TRUE`, padding the axis out to the
-full calendar year even if the series doesn’t span it yet.
+By default, the axis is padded out to the full calendar year even if the
+series doesn’t span it yet. Only charts with hourly series end shortly
+after the data; set `fill_year_with_nas = TRUE` to pad those too.
 
 ``` r
 
@@ -648,11 +649,7 @@ hourly_idx <- seq(as.POSIXct("2023-01-01 00:00", tz = "UTC"),
   by = "hour"
 )
 hourly_xts <- xts(cumsum(rnorm(length(hourly_idx))), order.by = hourly_idx)
-# fill_year_with_nas defaults to TRUE and pads the axis to a full year;
-# turned off here since this example only spans a few days
-tsggplot(list("Hourly series" = hourly_xts),
-  theme = init_tsggplot_theme(fill_year_with_nas = FALSE)
-)
+tsggplot(list("Hourly series" = hourly_xts))
 ```
 
 ![](tsggplot_files/figure-html/unnamed-chunk-35-1.png)

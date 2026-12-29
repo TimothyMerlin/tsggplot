@@ -495,9 +495,10 @@ underneath – here, <code>panel.border</code>.</p>
 <div class="section level4">
 <h4 id="fill-up-year-with-nas">Fill up Year With NAs<a class="anchor" aria-label="anchor" href="#fill-up-year-with-nas"></a>
 </h4>
-<p><code>fill_year_with_nas</code> defaults to <code>TRUE</code>,
-padding the axis out to the full calendar year even if the series
-doesn’t span it yet.</p>
+<p>By default, the axis is padded out to the full calendar year even if
+the series doesn’t span it yet. Only charts with hourly series end
+shortly after the data; set <code>fill_year_with_nas = TRUE</code> to
+pad those too.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tsggplot.html">tsggplot</a></span><span class="op">(</span><span class="va">ts2</span><span class="op">)</span></span></code></pre></div>
 <p><img src="tsggplot_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="672"></p>
@@ -622,11 +623,7 @@ appropriate x-axis.</p>
 <span>  by <span class="op">=</span> <span class="st">"hour"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">hourly_xts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/xts/man/xts.html" class="external-link">xts</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">hourly_idx</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, order.by <span class="op">=</span> <span class="va">hourly_idx</span><span class="op">)</span></span>
-<span><span class="co"># fill_year_with_nas defaults to TRUE and pads the axis to a full year;</span></span>
-<span><span class="co"># turned off here since this example only spans a few days</span></span>
-<span><span class="fu"><a href="../reference/tsggplot.html">tsggplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Hourly series"</span> <span class="op">=</span> <span class="va">hourly_xts</span><span class="op">)</span>,</span>
-<span>  theme <span class="op">=</span> <span class="fu"><a href="../reference/init_tsggplot_theme.html">init_tsggplot_theme</a></span><span class="op">(</span>fill_year_with_nas <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/tsggplot.html">tsggplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Hourly series"</span> <span class="op">=</span> <span class="va">hourly_xts</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="tsggplot_files/figure-html/unnamed-chunk-35-1.png" class="r-plt" alt="" width="672"></p>
 <div class="section level4">
 <h4 id="highlight-windows-on-a-datedatetime-x-axis">Highlight windows on a date/datetime x-axis<a class="anchor" aria-label="anchor" href="#highlight-windows-on-a-datedatetime-x-axis"></a>

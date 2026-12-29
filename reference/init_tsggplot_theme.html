@@ -118,7 +118,7 @@ parameters.</p>
 <span>  ci_colors <span class="op">=</span> <span class="va">line_colors</span>,</span>
 <span>  ci_legend_label <span class="op">=</span> <span class="st">"%ci_value%% ci for %series%"</span>,</span>
 <span>  fill_up_start <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  fill_year_with_nas <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  fill_year_with_nas <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  grids_x_count <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">8</span>, <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  grids_x_count_strict <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  highlight_window <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -331,7 +331,7 @@ series. If neq 1 then quarterly ticks will not be shown. Defaults to 1.</p></dd>
 <dt id="arg-axis-x-pad">axis_x_pad<a class="anchor" aria-label="anchor" href="#arg-axis-x-pad"></a></dt>
 <dd><p>numeric how far past the last data point (and before the
 first, symmetrically) the x-axis extends, in years. Defaults to NULL,
-which adds no margin when fill_year_with_nas == TRUE (the axis already
+which adds no margin when fill_year_with_nas fills the year (the axis already
 ends with the filled-up year, as in tsplot) and otherwise scales the
 margin to the series' own span – proportionally small for short series
 (so e.g. a few days of daily data isn't dwarfed by a fixed multi-month
@@ -416,7 +416,8 @@ Has no effect if fill_year_with_nas == FALSE. Default FALSE</p></dd>
 
 <dt id="arg-fill-year-with-nas">fill_year_with_nas<a class="anchor" aria-label="anchor" href="#arg-fill-year-with-nas"></a></dt>
 <dd><p>logical should year be filled up with missing in
-order to plot the entire year on the axis. Defaults to TRUE,</p></dd>
+order to plot the entire year on the axis. Defaults to "auto", which does so
+unless there are hourly series, as a few days would hardly be visible.</p></dd>
 
 
 <dt id="arg-grids-x-count">grids_x_count<a class="anchor" aria-label="anchor" href="#arg-grids-x-count"></a></dt>

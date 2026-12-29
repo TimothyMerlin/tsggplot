@@ -65,7 +65,7 @@ init_tsggplot_theme(
   ci_colors = line_colors,
   ci_legend_label = "%ci_value%% ci for %series%",
   fill_up_start = FALSE,
-  fill_year_with_nas = TRUE,
+  fill_year_with_nas = "auto",
   grids_x_count = c(5, 6, 8, 10),
   grids_x_count_strict = FALSE,
   highlight_window = FALSE,
@@ -290,12 +290,12 @@ init_tsggplot_theme(
 
   numeric how far past the last data point (and before the first,
   symmetrically) the x-axis extends, in years. Defaults to NULL, which
-  adds no margin when fill_year_with_nas == TRUE (the axis already ends
-  with the filled-up year, as in tsplot) and otherwise scales the margin
-  to the series' own span – proportionally small for short series (so
-  e.g. a few days of daily data isn't dwarfed by a fixed multi-month
-  margin), capped at one quarter once the series spans a quarter or
-  more. Set to a specific value (0 for none) to override.
+  adds no margin when fill_year_with_nas fills the year (the axis
+  already ends with the filled-up year, as in tsplot) and otherwise
+  scales the margin to the series' own span – proportionally small for
+  short series (so e.g. a few days of daily data isn't dwarfed by a
+  fixed multi-month margin), capped at one quarter once the series spans
+  a quarter or more. Set to a specific value (0 for none) to override.
 
 - axis_x_date_ticks:
 
@@ -373,7 +373,8 @@ init_tsggplot_theme(
 - fill_year_with_nas:
 
   logical should year be filled up with missing in order to plot the
-  entire year on the axis. Defaults to TRUE,
+  entire year on the axis. Defaults to "auto", which does so unless
+  there are hourly series, as a few days would hardly be visible.
 
 - grids_x_count:
 
