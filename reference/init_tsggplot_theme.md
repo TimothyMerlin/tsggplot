@@ -83,6 +83,10 @@ init_tsggplot_theme(
   quarterly_ticks = TRUE,
   range_must_not_cross_zero = TRUE,
   show_points = FALSE,
+  x_tick_text_color = palette_grey[["dark"]],
+  x_tick_text_fontface = "bold",
+  x_tick_text_margin = 4,
+  x_tick_text_size = 11,
   y_range_min_size = NULL,
   y_tick_force_integers = FALSE,
   y_tick_margin = 0.15,
@@ -472,6 +476,26 @@ init_tsggplot_theme(
   boolean Whether to draw the symbol specified by point_symbol at the
   data points. Multiple values can be supplied to enable/disable showing
   points for each individual series Default FALSE
+
+- x_tick_text_color:
+
+  character color of the text below the x tick labels (`x_tick_text` in
+  [`tsggplot`](https://timothymerlin.github.io/tsggplot/reference/tsggplot.md)),
+  where it doesn't set one itself. Defaults to "#333333".
+
+- x_tick_text_fontface:
+
+  character font face of that text, "bold" (the default), "plain",
+  "italic" or "bold.italic".
+
+- x_tick_text_margin:
+
+  numeric gap between the x tick labels and that text in points. Larger
+  values move the text down, negative ones up. Defaults to 4.
+
+- x_tick_text_size:
+
+  numeric font size of that text in points, defaults to 11.
 
 - y_range_min_size:
 

@@ -2,6 +2,17 @@
 
 ## tsggplot (development version)
 
+- The new argument `x_tick_text` draws text below the labels of the
+  x-axis, e.g. annual growth rates below the years, or a value below
+  each quarter. It is styled by the new theme options
+  `x_tick_text_color`, `x_tick_text_fontface` and `x_tick_text_size`,
+  moved up or down by `x_tick_text_margin`, and shown by
+  [`tsggplotly()`](https://timothymerlin.github.io/tsggplot/reference/tsggplotly.md)
+  too ([\#3](https://github.com/TimothyMerlin/tsggplot/issues/3)).
+
+- `init_tsggplot_theme(axis.text.x = element_blank())` hides the labels
+  of the x-axis, which used to be an error.
+
 - The hover text of
   [`tsggplotly()`](https://timothymerlin.github.io/tsggplot/reference/tsggplotly.md)
   shows the series, period and value, e.g. “GDP”, “2023 Q2: 0.25”, for

@@ -386,9 +386,11 @@ names(def_theme)
     ## [61] "line_to_middle"            "NA_continue_line"         
     ## [63] "point_symbol"              "preferred_y_gap_sizes"    
     ## [65] "quarterly_ticks"           "range_must_not_cross_zero"
-    ## [67] "show_points"               "y_range_min_size"         
-    ## [69] "y_tick_force_integers"     "y_tick_margin"            
-    ## [71] "yearly_ticks"
+    ## [67] "show_points"               "x_tick_text_color"        
+    ## [69] "x_tick_text_fontface"      "x_tick_text_margin"       
+    ## [71] "x_tick_text_size"          "y_range_min_size"         
+    ## [73] "y_tick_force_integers"     "y_tick_margin"            
+    ## [75] "yearly_ticks"
 
 Please take a look at the help file
 ([`?init_tsggplot_theme`](https://timothymerlin.github.io/tsggplot/reference/init_tsggplot_theme.md))

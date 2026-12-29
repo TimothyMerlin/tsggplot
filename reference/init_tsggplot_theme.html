@@ -136,6 +136,10 @@ parameters.</p>
 <span>  quarterly_ticks <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  range_must_not_cross_zero <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_points <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  x_tick_text_color <span class="op">=</span> <span class="va">palette_grey</span><span class="op">[[</span><span class="st">"dark"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  x_tick_text_fontface <span class="op">=</span> <span class="st">"bold"</span>,</span>
+<span>  x_tick_text_margin <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  x_tick_text_size <span class="op">=</span> <span class="fl">11</span>,</span>
 <span>  y_range_min_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y_tick_force_integers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  y_tick_margin <span class="op">=</span> <span class="fl">0.15</span>,</span>
@@ -517,6 +521,27 @@ to do not find ranges below zero. Defaults to TRUE.</p></dd>
 <dd><p>boolean Whether to draw the symbol specified by
 point_symbol at the data points. Multiple values can be supplied to
 enable/disable showing points for each individual series Default FALSE</p></dd>
+
+
+<dt id="arg-x-tick-text-color">x_tick_text_color<a class="anchor" aria-label="anchor" href="#arg-x-tick-text-color"></a></dt>
+<dd><p>character color of the text below the x tick labels
+(<code>x_tick_text</code> in <code><a href="tsggplot.html">tsggplot</a></code>), where it doesn't set one
+itself. Defaults to "#333333".</p></dd>
+
+
+<dt id="arg-x-tick-text-fontface">x_tick_text_fontface<a class="anchor" aria-label="anchor" href="#arg-x-tick-text-fontface"></a></dt>
+<dd><p>character font face of that text, "bold" (the
+default), "plain", "italic" or "bold.italic".</p></dd>
+
+
+<dt id="arg-x-tick-text-margin">x_tick_text_margin<a class="anchor" aria-label="anchor" href="#arg-x-tick-text-margin"></a></dt>
+<dd><p>numeric gap between the x tick labels and that text
+in points. Larger values move the text down, negative ones up. Defaults to 4.</p></dd>
+
+
+<dt id="arg-x-tick-text-size">x_tick_text_size<a class="anchor" aria-label="anchor" href="#arg-x-tick-text-size"></a></dt>
+<dd><p>numeric font size of that text in points, defaults
+to 11.</p></dd>
 
 
 <dt id="arg-y-range-min-size">y_range_min_size<a class="anchor" aria-label="anchor" href="#arg-y-range-min-size"></a></dt>
