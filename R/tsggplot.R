@@ -20,10 +20,11 @@
 #' @param group_bar_chart logical should a bar chart be grouped instead of
 #'        stacked?
 #' @param relative_bar_chart logical Should time series be normalized such that
-#'        bars range from 0 to 1? Defaults to FALSE. That way every sub bar
-#'        (time series) is related to the global max. Hence do not expect every
-#'        single bar to reach 1. This works for stacked and grouped charts and
-#'        does not change anything but the scale of the chart.
+#'        bars range from 0 to 1, or from -1 to 1 if there are negative values?
+#'        Defaults to FALSE. That way every sub bar (time series) is related to
+#'        the tallest bar, measured from 0 in either direction. Hence do not
+#'        expect every single bar to reach 1. This works for stacked and grouped
+#'        charts and does not change anything but the scale of the chart.
 #' @param left_as_band logical Should the time series assigned to the left axis
 #'        be displayed as stacked area charts?
 #' @param labs A named list containing plot text elements. Valid elements are:
@@ -537,15 +538,20 @@ tsggplot.list <- function(...,
   bar_ci_names <- if (left_as_bar) left_ci_names
 
   if (left_as_bar && relative_bar_chart) {
-    # Normalize ts
+    # Normalize ts by the height of the tallest bar, from 0 in either direction
     if (group_bar_chart) {
-      m <- max(unlist(tsl), na.rm = TRUE)
+      m <- max(abs(unlist(tsl)), 0, na.rm = TRUE)
     } else {
-      # a series can have no value where another one has, but periods without
-      # any values don't count as 0
+      # positive and negative values are stacked separately
       values <- do.call("cbind", tsl)
-      m <- max(rowSums(values, na.rm = TRUE)[rowSums(!is.na(values)) > 0])
+      values <- matrix(as.numeric(values), nrow = NROW(values))
+      m <- max(
+        rowSums(pmax(values, 0), na.rm = TRUE),
+        rowSums(pmax(-values, 0), na.rm = TRUE)
+      )
     }
+    # bars that are all 0 stay as they are
+    if (m == 0) m <- 1
     tsl <- lapply(tsl, "/", m)
     ci[bar_ci_names] <- lapply(ci[bar_ci_names], function(levels) {
       lapply(levels, function(bounds) lapply(bounds, "/", m))

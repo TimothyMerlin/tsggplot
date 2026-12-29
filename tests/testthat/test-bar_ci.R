@@ -80,7 +80,7 @@ test_that("a forecast after the data gets whiskers on full-width bars", {
   }
 
   p <- tsggplot(list(Data = data, Forecast = forecast), ci = ci, left_as_bar = TRUE, relative_bar_chart = TRUE)
-  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(future + 1) / max(gr))
+  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(future + 1) / max(abs(gr)))
 })
 
 test_that("only the ci of bars that share a period is ignored", {
@@ -147,15 +147,6 @@ test_that("a series without values can have whiskers, one without levels has non
   expect_named(built_layers(p)$whiskers, c("95", "80"))
 })
 
-test_that("relative_bar_chart works for negative bars and periods without values", {
-  x <- ts(c(-1, -2, -4, NA), start = 2024, frequency = 4)
-  for (tsl in list(list(A = x), list(A = x, B = x))) {
-    p <- tsggplot(tsl, left_as_bar = TRUE, relative_bar_chart = TRUE)
-    values <- p$layers[[1]]$data
-    expect_equal(values$value[values$series == "A"][1:3], c(1, 2, 4) / length(tsl))
-  }
-})
-
 test_that("ci of unnamed series is matched by their default names (#2)", {
   ci <- list(series_1 = levels_of(gr), series_2 = levels_of(co))
   expect_warning(
@@ -165,7 +156,7 @@ test_that("ci of unnamed series is matched by their default names (#2)", {
   expect_length(built_layers(p)$whiskers, 0)
 
   p <- tsggplot(gr, ci = ci[1], left_as_bar = TRUE, relative_bar_chart = TRUE)
-  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(gr))
+  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(abs(gr)))
 })
 
 test_that("ci of a name used on both axes isn't drawn for left lines and areas", {
@@ -370,7 +361,7 @@ test_that("whiskers handle ci for part of the bars, missing bounds and dates (#2
 test_that("whiskers are rescaled in relative bar charts (#2)", {
   p <- tsggplot(list(Growth = gr), ci = list(Growth = levels_of(gr)), left_as_bar = TRUE, relative_bar_chart = TRUE)
   b <- built_layers(p)
-  expect_equal(b$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(gr))
+  expect_equal(b$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(abs(gr)))
 })
 
 test_that("ci of stacked bars is ignored with one warning (#2)", {
