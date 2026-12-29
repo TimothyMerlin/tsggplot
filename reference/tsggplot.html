@@ -82,7 +82,11 @@ passed through the ... parameter relate to the standard left y-axis.</p></dd>
 
 
 <dt id="arg-ci">ci<a class="anchor" aria-label="anchor" href="#arg-ci"></a></dt>
-<dd><p>list of confidence intervals for time series</p></dd>
+<dd><p>list of confidence intervals for time series, drawn as bands
+around lines and as whiskers on single and grouped bars. Ignored with
+a warning for stacked bars. Only periods that have both a lower and
+an upper bound are drawn. If a bar series and a <code>tsr</code> series
+have the same name, the interval is drawn for the latter.</p></dd>
 
 
 <dt id="arg-left-as-bar">left_as_bar<a class="anchor" aria-label="anchor" href="#arg-left-as-bar"></a></dt>
@@ -238,10 +242,20 @@ caption, tag)</p></div>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="tsggplot-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the same as whiskers on bars</span></span></span>
+<span class="r-in"><span><span class="fu">tsggplot</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Forecast <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">pred</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ci <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Forecast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"95"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    lb <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">pred</span> <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> <span class="va">fc</span><span class="op">$</span><span class="va">se</span>,</span></span>
+<span class="r-in"><span>    ub <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">pred</span> <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> <span class="va">fc</span><span class="op">$</span><span class="va">se</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  left_as_bar <span class="op">=</span> <span class="cn">TRUE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="tsggplot-6.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># it is a ggplot object, so ggplot2 layers can be added</span></span></span>
 <span class="r-in"><span><span class="fu">tsggplot</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Passengers <span class="op">=</span> <span class="va">AirPassengers</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Airline passengers"</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="tsggplot-6.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="tsggplot-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># write to a pdf file</span></span></span>
 <span class="r-in"><span><span class="fu">tsggplot</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Passengers <span class="op">=</span> <span class="va">AirPassengers</span><span class="op">)</span>,</span></span>

@@ -39,13 +39,15 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="tsggplot-development-version">tsggplot (development version)<a class="anchor" aria-label="anchor" href="#tsggplot-development-version"></a></h2>
-<ul><li>Confidence bands of right-axis series are drawn on the right axis’ scale, next to their series, instead of on the left axis’ scale (<a href="https://github.com/TimothyMerlin/tsggplot/issues/1" class="external-link">#1</a>). In bar and band charts they are drawn in front of the bars or areas.</li>
-<li>Confidence bands no longer add a dark box to the legend keys of other series.</li>
-<li>Confidence bands are no longer drawn across periods with missing bounds. The band of a single period covers that period.</li>
-<li>Lower and upper bounds that cover different periods are drawn for the periods they share, which used to be an error or match the wrong periods.</li>
-<li>A right-axis series can have several confidence levels in a line chart, which used to be an error.</li>
-<li>
-<code><a href="../reference/tsggplotly.html">tsggplotly()</a></code> converts confidence bands in bar and band charts too, names them in the legend as in the static plot, and lists them with their axis’ series. Bands no longer show hover text (<a href="https://github.com/TimothyMerlin/tsggplot/issues/1" class="external-link">#1</a>).</li>
+<ul><li><p>Bars keep their width with <code>tsggplotly(x_tick_mode = "auto")</code>, where they were drawn as hairlines.</p></li>
+<li><p><code>ci</code> is drawn as whiskers on single and grouped bars, styled by the new theme options <code>ci_bar_color</code>, <code>ci_bar_linewidth</code> and <code>ci_bar_width</code>. For stacked bars it is ignored with a warning, instead of silently (<a href="https://github.com/TimothyMerlin/tsggplot/issues/2" class="external-link">#2</a>).</p></li>
+<li><p>Confidence bands of right-axis series are drawn on the right axis’ scale, next to their series, instead of on the left axis’ scale (<a href="https://github.com/TimothyMerlin/tsggplot/issues/1" class="external-link">#1</a>). In bar and band charts they are drawn in front of the bars or areas.</p></li>
+<li><p>Confidence bands no longer add a dark box to the legend keys of other series.</p></li>
+<li><p>Confidence bands are no longer drawn across periods with missing bounds. The band of a single period covers that period.</p></li>
+<li><p>A confidence level without <code>lb</code> or <code>ub</code> is an error that names the series and level.</p></li>
+<li><p>Lower and upper bounds that cover different periods are drawn for the periods they share, which used to be an error or match the wrong periods.</p></li>
+<li><p>A right-axis series can have several confidence levels in a line chart, which used to be an error.</p></li>
+<li><p><code><a href="../reference/tsggplotly.html">tsggplotly()</a></code> converts confidence bands in bar and band charts too, names them in the legend as in the static plot, and lists them with their axis’ series. Bands no longer show hover text (<a href="https://github.com/TimothyMerlin/tsggplot/issues/1" class="external-link">#1</a>).</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="tsggplot-010">tsggplot 0.1.0<a class="anchor" aria-label="anchor" href="#tsggplot-010"></a></h2>
