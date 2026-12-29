@@ -8,8 +8,9 @@
 #' @param ci list of confidence intervals for time series, drawn as bands
 #'        around lines and as whiskers on single and grouped bars. Ignored with
 #'        a warning for stacked bars. Only periods that have both a lower and
-#'        an upper bound are drawn. If a bar series and a \code{tsr} series
-#'        have the same name, the interval is drawn for the latter.
+#'        an upper bound are drawn. If a series on the left axis and a
+#'        \code{tsr} series have the same name, the interval is drawn for the
+#'        latter.
 #' @param left_as_bar logical should the series that relate to the left bar be
 #'        drawn as (stacked) bar charts?
 #' @param group_bar_chart logical should a bar chart be grouped instead of
@@ -522,9 +523,10 @@ tsggplot.list <- function(...,
     }
   }
 
-  # Series whose ci belongs to bars. If a right-axis series has the same name,
+  # Series on the left axis with a ci. If a right-axis series has the same name,
   # the ci is that one's: its values would be on the wrong scale here.
-  bar_ci_names <- if (left_as_bar) setdiff(intersect(names(ci), names(tsl)), names(tsr))
+  left_ci_names <- setdiff(intersect(names(ci), names(tsl)), names(tsr))
+  bar_ci_names <- if (left_as_bar) left_ci_names
 
   if (left_as_bar && relative_bar_chart) {
     # Normalize ts
@@ -581,7 +583,7 @@ tsggplot.list <- function(...,
     tsl_r[2] <- max(0, tsl_r[2], whisker_r)
   } else {
     # Determine range of tsl plus any potential confidence bands
-    tsl_r <- range(as.numeric(unlist(c(tsl, ci[names(tsl)]))), na.rm = TRUE)
+    tsl_r <- range(as.numeric(unlist(c(tsl, ci[left_ci_names]))), na.rm = TRUE)
   }
 
 
@@ -919,7 +921,7 @@ tsggplot.list <- function(...,
   # unconditionally would rename even a lone CI's scale away from plain
   # "fill", breaking e.g. plot$scales$get_scales("fill") for a chart that
   # never collides in the first place.
-  ci_left <- if (!left_as_bar) ci[names(ci) %in% names(tsl)] else NULL
+  ci_left <- if (!left_as_bar) ci[names(ci) %in% left_ci_names] else NULL
   ci_right <- if (!is.null(tsr)) ci[names(ci) %in% names(tsr)] else NULL
   band_or_bar_fill <- left_as_band || left_as_bar
 

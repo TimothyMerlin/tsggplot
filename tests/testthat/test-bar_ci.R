@@ -65,6 +65,20 @@ test_that("ci of unnamed series is matched by their default names (#2)", {
   expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(gr + 1) / max(gr))
 })
 
+test_that("ci of a name used on both axes isn't drawn for left lines and areas", {
+  gr <- abs(gr)
+  co <- abs(co)
+  ci <- list(GDP = levels_of(gr + 100), Other = levels_of(co))
+  for (band in c(FALSE, TRUE)) {
+    p <- tsggplot(list(GDP = gr, Other = co), tsr = list(GDP = gr + 100), ci = ci, left_as_band = band)
+    sides <- unlist(lapply(unname(p$layers), function(l) attr(l$data, "tsggplot_ci")))
+    # the other left series keeps its own
+    expect_equal(sort(sides), c("left", "left", "right", "right"))
+    # its own scale, not that of the values around 100
+    expect_lt(max(attr(p, "tsggplot_meta")$left_y$y_range), 20)
+  }
+})
+
 test_that("ci of a name used on both axes is the right-axis series' (#2)", {
   tsr <- list(GDP = gr + 100)
   with_ci <- tsggplot(list(GDP = gr), tsr = tsr, ci = list(GDP = levels_of(gr + 100)), left_as_bar = TRUE)
