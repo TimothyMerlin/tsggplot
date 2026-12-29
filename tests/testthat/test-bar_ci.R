@@ -53,6 +53,51 @@ test_that("whiskers of grouped bars follow the dodged bars (#2)", {
   expect_equal(p$scales$get_scales("linewidth")$labels, c("80% ci", "95% ci for Growth"))
 })
 
+test_that("a forecast after the data gets whiskers on full-width bars", {
+  data <- gr
+  data[5:8] <- NA
+  forecast <- gr
+  forecast[1:4] <- NA
+  future <- window(gr, start = c(2021, 1))
+  ci <- list(Forecast = levels_of(future))
+  single <- built_layers(tsggplot(list(Growth = gr), left_as_bar = TRUE))$bars
+
+  # padded with NA or 0, or of different length
+  zeros <- data
+  zeros[5:8] <- 0
+  for (tsl in list(
+    list(Data = data, Forecast = forecast),
+    list(Data = zeros, Forecast = forecast),
+    list(Data = window(gr, end = c(2020, 4)), Forecast = future)
+  )) {
+    expect_no_warning(p <- tsggplot(tsl, ci = ci, left_as_bar = TRUE))
+    w <- built_layers(p)$whiskers[["80"]]
+    expect_equal(w$x, ((single$xmin + single$xmax) / 2)[5:8])
+    expect_equal(w$ymin, as.numeric(future - 1))
+    expect_equal(w$ymax, as.numeric(future + 1))
+    expect_equal(w$xmax - w$xmin, (0.3 * (single$xmax - single$xmin))[5:8])
+    expect_no_error(plotly::plotly_build(tsggplotly(p)))
+  }
+
+  p <- tsggplot(list(Data = data, Forecast = forecast), ci = ci, left_as_bar = TRUE, relative_bar_chart = TRUE)
+  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(future + 1) / max(gr))
+})
+
+test_that("only the ci of bars that share a period is ignored", {
+  data <- gr
+  data[6:8] <- NA
+  forecast <- gr
+  forecast[1:4] <- NA
+  past <- window(gr, end = c(2020, 4))
+  # the forecast starts in the last period of the data
+  ci <- list(Data = levels_of(past), Forecast = levels_of(window(gr, start = c(2021, 1))))
+  expect_warning(
+    p <- tsggplot(list(Data = data, Forecast = forecast), ci = ci, left_as_bar = TRUE),
+    "ignored for stacked bars: Forecast. Use"
+  )
+  expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(past + 1))
+})
+
 test_that("ci of unnamed series is matched by their default names (#2)", {
   ci <- list(series_1 = levels_of(gr), series_2 = levels_of(co))
   expect_warning(

@@ -25,7 +25,8 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
 
   whiskers <- do.call(rbind, lapply(names(ci), function(s) {
     i <- match(s, names(x))
-    bar <- bars[bars$group == i, ]
+    # stacked bars without a value have no position
+    bar <- bars[bars$group == i & !is.na(bars$xmin), ]
     bar <- bar[order(bar$xmin), ]
     bar_time <- as.numeric(get_time(x[[i]]))
     if (length(bar_time) != nrow(bar)) bar_time <- bar_time[!is.na(as.numeric(x[[i]]))]
@@ -100,6 +101,25 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
     values = setNames(linewidths, levels),
     guide = do.call(guide_legend, c(list(title = NULL), guide_args))
   )
+}
+
+#' Do other series have bars in the periods of a ci?
+#'
+#' @param levels list of a series' ci levels
+#' @param others list of the other bar series
+#' @return logical
+#' @noRd
+has_other_bars <- function(levels, others) {
+  ci_time <- unlist(lapply(levels, function(bounds) {
+    has_ci <- !is.na(as.numeric(bounds$lb)) & !is.na(as.numeric(bounds$ub))
+    getNumericTimeIndex(bounds$lb)[has_ci]
+  }))
+  bar_time <- unlist(lapply(others, function(x) {
+    value <- as.numeric(x)
+    getNumericTimeIndex(x)[!is.na(value) & value != 0]
+  }))
+  # in years, and less than a minute apart
+  any(vapply(ci_time, function(t) any(abs(bar_time - t) < 1e-6), logical(1)))
 }
 
 #' Replace infinite bounds, which can't be drawn everywhere
