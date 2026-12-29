@@ -22,12 +22,6 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
     time <- getNumericTimeIndex(x, use_date_scale = use_date_scale)
     if (as_datetime && inherits(time, "Date")) as.POSIXct(time) else time
   }
-  # just outside the panel, so that the cap doesn't look like a bound
-  y_limits <- range(y_range) + c(-0.05, 0.05) * diff(range(y_range))
-  finite_bound <- function(y) {
-    y <- as.numeric(y)
-    ifelse(is.infinite(y), y_limits[(y > 0) + 1], y)
-  }
 
   whiskers <- do.call(rbind, lapply(names(ci), function(s) {
     i <- match(s, names(x))
@@ -50,8 +44,8 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
       has_bar <- abs(bar_time[nearest] - as.numeric(xx)) < bar_width / 10
       d <- data.frame(
         x = xx + ifelse(has_bar, offset[nearest], median(offset)),
-        lb = finite_bound(bounds$lb),
-        ub = finite_bound(bounds$ub),
+        lb = finite_bound(bounds$lb, y_range),
+        ub = finite_bound(bounds$ub, y_range),
         width = theme$ci_bar_width * bar_width,
         level = level_ids[level_i],
         level_name = level_names[level_i],
@@ -106,6 +100,21 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
     values = setNames(linewidths, levels),
     guide = do.call(guide_legend, c(list(title = NULL), guide_args))
   )
+}
+
+#' Replace infinite bounds, which can't be drawn everywhere
+#'
+#' They end just outside of the panel, which clips them, so that the end
+#' doesn't look like a bound.
+#'
+#' @param y bounds
+#' @param y_range range of the left axis
+#' @return numeric vector
+#' @noRd
+finite_bound <- function(y, y_range) {
+  y <- as.numeric(y)
+  limits <- range(y_range) + c(-0.05, 0.05) * diff(range(y_range))
+  ifelse(is.infinite(y), limits[(y > 0) + 1], y)
 }
 
 #' Order the levels of whiskers from the widest to the narrowest
@@ -183,7 +192,8 @@ align_ci_bounds <- function(bounds) {
 #' @param x_range limits of the x-axis
 #' @importFrom ggplot2 aes geom_polygon scale_fill_manual .data
 #' @noRd
-draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left", x = NULL, x_range = NULL) {
+draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left", x = NULL, x_range = NULL,
+                             y_range = NULL) {
   if (!is.null(ci)) {
     ci_names <- lapply(names(ci), function(x) {
       y <- gsub("%series%", x, theme$ci_legend_label)
@@ -218,8 +228,8 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
         half_period <- getLineToMiddleShift(spacing_of, use_date_scale = use_date_scale)
         if (theme$line_to_middle) xx <- xx + half_period
 
-        yy_low <- as.numeric(ci_level$lb)
-        yy_high <- as.numeric(ci_level$ub)
+        yy_low <- finite_bound(ci_level$lb, y_range)
+        yy_high <- finite_bound(ci_level$ub, y_range)
 
         group_id <- interaction(ci_series_i, ci_level_i, drop = TRUE)
         group_ids <- c(group_ids, as.character(group_id))

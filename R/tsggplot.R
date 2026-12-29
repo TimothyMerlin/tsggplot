@@ -8,7 +8,9 @@
 #' @param ci list of confidence intervals for time series, drawn as bands
 #'        around lines and as whiskers on single and grouped bars. Ignored with
 #'        a warning for stacked bars. Only periods that have both a lower and
-#'        an upper bound are drawn. If a series on the left axis and a
+#'        an upper bound are drawn. Use \code{Inf} or \code{-Inf} for an
+#'        interval that is open on one side: it is drawn up to the edge of the
+#'        plot. If a series on the left axis and a
 #'        \code{tsr} series have the same name, the interval is drawn for the
 #'        latter.
 #' @param left_as_bar logical should the series that relate to the left bar be
@@ -582,14 +584,15 @@ tsggplot.list <- function(...,
     tsl_r[1] <- min(tsl_r[1], 0, whisker_r)
     tsl_r[2] <- max(0, tsl_r[2], whisker_r)
   } else {
-    # Determine range of tsl plus any potential confidence bands
-    tsl_r <- range(as.numeric(unlist(c(tsl, ci[left_ci_names]))), na.rm = TRUE)
+    # Determine range of tsl plus any potential confidence bands, whose open
+    # ends (infinite bounds) are drawn up to the edge of the panel
+    tsl_r <- range(as.numeric(unlist(c(tsl, ci[left_ci_names]))), na.rm = TRUE, finite = TRUE)
   }
 
 
   if (!is.null(tsr)) {
     tsr <- sanitizeTsr(tsr)
-    tsr_r <- range(unlist(c(tsr, ci[names(tsr)])), na.rm = TRUE)
+    tsr_r <- range(as.numeric(unlist(c(tsr, ci[names(tsr)]))), na.rm = TRUE, finite = TRUE)
 
     if (!is.null(theme$y_range_min_size)) {
       tsr_r_size <- diff(tsr_r)
@@ -930,7 +933,7 @@ tsggplot.list <- function(...,
   if (length(ci_left) > 0) {
     p <- draw_tsggplot_ci(p, ci_left, theme,
       use_date_scale = use_date_scale,
-      x = tsl, x_range = global_x$x_range
+      x = tsl, x_range = global_x$x_range, y_range = left_y$y_range
     )
     if (length(ci_right) > 0 || band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()
@@ -950,7 +953,7 @@ tsggplot.list <- function(...,
     tt_r$ci_colors <- theme$ci_colors[(n_left_colors + seq_len(sum(lengths(ci_right))) - 1) %% n_colors + 1]
     p <- draw_tsggplot_ci(p, ci_right, tt_r,
       use_date_scale = use_date_scale, side = "right",
-      x = tsr, x_range = global_x$x_range
+      x = tsr, x_range = global_x$x_range, y_range = left_y$y_range
     )
     if (band_or_bar_fill) {
       p <- p + ggnewscale::new_scale_fill()

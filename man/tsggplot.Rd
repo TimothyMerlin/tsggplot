@@ -37,7 +37,9 @@ passed through the ... parameter relate to the standard left y-axis.}
 \item{ci}{list of confidence intervals for time series, drawn as bands
 around lines and as whiskers on single and grouped bars. Ignored with
 a warning for stacked bars. Only periods that have both a lower and
-an upper bound are drawn. If a series on the left axis and a
+an upper bound are drawn. Use \code{Inf} or \code{-Inf} for an
+interval that is open on one side: it is drawn up to the edge of the
+plot. If a series on the left axis and a
 \code{tsr} series have the same name, the interval is drawn for the
 latter.}
 
