@@ -1,5 +1,10 @@
 # tsggplot (development version)
 
+* The x-axis of hourly series ends shortly after the data, instead of at the end
+  of the year. The new default `"auto"` of the theme option
+  `fill_year_with_nas` fills the year for all other series, as before. Use
+  `TRUE` to get the whole year for hourly ones too.
+
 * The new argument `x_tick_text` draws text below the labels of the x-axis, e.g.
   annual growth rates below the years, or a value below each quarter. It is
   styled by the new theme options `x_tick_text_color`, `x_tick_text_fontface`

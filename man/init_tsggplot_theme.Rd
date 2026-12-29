@@ -54,7 +54,7 @@ init_tsggplot_theme(
   ci_colors = line_colors,
   ci_legend_label = "\%ci_value\%\% ci for \%series\%",
   fill_up_start = FALSE,
-  fill_year_with_nas = TRUE,
+  fill_year_with_nas = "auto",
   grids_x_count = c(5, 6, 8, 10),
   grids_x_count_strict = FALSE,
   highlight_window = FALSE,
@@ -192,7 +192,7 @@ series. If neq 1 then quarterly ticks will not be shown. Defaults to 1.}
 
 \item{axis_x_pad}{numeric how far past the last data point (and before the
 first, symmetrically) the x-axis extends, in years. Defaults to NULL,
-which adds no margin when fill_year_with_nas == TRUE (the axis already
+which adds no margin when fill_year_with_nas fills the year (the axis already
 ends with the filled-up year, as in tsplot) and otherwise scales the
 margin to the series' own span -- proportionally small for short series
 (so e.g. a few days of daily data isn't dwarfed by a fixed multi-month
@@ -249,7 +249,8 @@ series name, each exactly once. Defaults to \code{"\%ci_value\%\% ci for \%serie
 Has no effect if fill_year_with_nas == FALSE. Default FALSE}
 
 \item{fill_year_with_nas}{logical should year be filled up with missing in
-order to plot the entire year on the axis. Defaults to TRUE,}
+order to plot the entire year on the axis. Defaults to "auto", which does so
+unless there are hourly series, as a few days would hardly be visible.}
 
 \item{grids_x_count}{integer vector preferred x grid counts c(5,6,8,10).}
 

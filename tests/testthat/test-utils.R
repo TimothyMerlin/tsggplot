@@ -202,7 +202,7 @@ test_that("getGlobalXInfo_tsggplot adapts the trailing pad to the series span (a
 
 test_that("getGlobalXInfo_tsggplot adds no trailing pad once the year is filled up (like tsplot)", {
   theme <- init_tsggplot_theme()
-  expect_true(theme$fill_year_with_nas)
+  expect_equal(theme$fill_year_with_nas, "auto")
 
   for (x in list(
     ts(rnorm(24), end = c(2023, 4), frequency = 4),
