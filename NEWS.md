@@ -26,6 +26,9 @@
 * Confidence bands of right-axis series are drawn on the right axis' scale,
   next to their series, instead of on the left axis' scale (#1). In bar and
   band charts they are drawn in front of the bars or areas.
+* The labels of the right axis are on the grid lines, as in `tsggplotly()`, and
+  follow `manual_value_ticks_r`. If that has another number of ticks than the
+  left axis, it is an error, instead of returning a text.
 * Confidence bands can be open on one side, with `Inf` or `-Inf` as bound. They
   are drawn up to the edge of the plot, which used to be an error for lines.
 * If a line or area on the left axis and a right-axis series have the same name,

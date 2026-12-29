@@ -50,7 +50,8 @@
 #' @param overall_ylim integer overall y-axis limits, defaults to NULL.
 #' @param manual_date_ticks character vector of manual date ticks.
 #' @param manual_value_ticks_l numeric vector, forcing ticks to the left y-axis
-#' @param manual_value_ticks_r numeric vector, forcing ticks to the right y-axis
+#' @param manual_value_ticks_r numeric vector, forcing ticks to the right y-axis.
+#'        Needs as many ticks as the left y-axis has.
 #' @param manual_ticks_x numeric vector, forcing ticks on the x axis
 #' @param theme list of default plot output parameters. Defaults to NULL, which
 #'        leads to \code{\link{init_tsggplot_theme}} being called. Please see
@@ -663,7 +664,12 @@ tsggplot.list <- function(...,
   if (!is.null(tsr)) {
     if (!is.null(manual_value_ticks_r)) {
       if (length(manual_value_ticks_r) != length(left_y$y_ticks)) {
-        return("When using to manual tick position vectors, both need to be of same length! (Otherwise grids look ugly)")
+        stop(
+          "`manual_value_ticks_r` has ", length(manual_value_ticks_r), " ticks, but the left axis has ",
+          length(left_y$y_ticks), ". Both need the same number, to share the grid lines.",
+          if (is.null(manual_value_ticks_l)) " Use `manual_value_ticks_l` to set those of the left axis.",
+          call. = FALSE
+        )
       }
       right_ticks <- manual_value_ticks_r
       right_y <- list(
@@ -1066,6 +1072,9 @@ tsggplot.list <- function(...,
       sec.axis = if (!inherits(theme$axis.line.y.right, "element_blank") && !is.null(tsr)) {
         sec_axis(
           transform = ~ scale(., left_min, left_max, right_min, right_max),
+          # chosen to be on the same grid lines as the left ones
+          breaks = right_y$y_ticks,
+          labels = right_y$y_ticks,
           name = labs$y_right
         )
       } else {
