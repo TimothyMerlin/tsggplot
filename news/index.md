@@ -43,6 +43,11 @@
   ([\#1](https://github.com/TimothyMerlin/tsggplot/issues/1)). In bar
   and band charts they are drawn in front of the bars or areas.
 
+- The labels of the right axis are on the grid lines, as in
+  [`tsggplotly()`](https://timothymerlin.github.io/tsggplot/reference/tsggplotly.md),
+  and follow `manual_value_ticks_r`. If that has another number of ticks
+  than the left axis, it is an error, instead of returning a text.
+
 - Confidence bands can be open on one side, with `Inf` or `-Inf` as
   bound. They are drawn up to the edge of the plot, which used to be an
   error for lines.

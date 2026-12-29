@@ -122,7 +122,8 @@ tsggplot(
 
 - manual_value_ticks_r:
 
-  numeric vector, forcing ticks to the right y-axis
+  numeric vector, forcing ticks to the right y-axis. Needs as many ticks
+  as the left y-axis has.
 
 - manual_ticks_x:
 
