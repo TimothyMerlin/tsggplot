@@ -99,7 +99,11 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
     breaks = rev(levels),
     labels = unname(rev(labels)),
     values = setNames(linewidths, levels),
-    guide = do.call(guide_legend, c(list(title = NULL), guide_args))
+    guide = if (isFALSE(theme$ci_legend)) {
+      "none"
+    } else {
+      do.call(guide_legend, c(list(title = NULL), guide_args))
+    }
   )
 }
 
@@ -301,7 +305,8 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
       scale_fill_manual(
         breaks = group_ids,
         labels = group_labels,
-        values = setNames(ci_colors, group_ids)
+        values = setNames(ci_colors, group_ids),
+        guide = if (isFALSE(theme$ci_legend)) "none" else "legend"
       )
 
     p
