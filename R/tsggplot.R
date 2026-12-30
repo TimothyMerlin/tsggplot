@@ -1064,10 +1064,15 @@ tsggplot.list <- function(...,
       NULL
     }
 
+    left_y$y_labels <- y_tick_labels(left_y$y_ticks, theme$y_tick_digits)
+    if (!is.null(tsr)) {
+      right_y$y_labels <- y_tick_labels(right_y$y_ticks, theme$y_tick_digits, side = 2)
+    }
+
     # Remove limits from scale_y_continuous and add coord_cartesian
     p <- p + scale_y_continuous(
       labels = if (!inherits(theme$axis.line.y.left, "element_blank")) {
-        left_y$y_ticks
+        left_y$y_labels
       } else {
         NULL
       },
@@ -1082,7 +1087,7 @@ tsggplot.list <- function(...,
           transform = ~ scale(., left_min, left_max, right_min, right_max),
           # chosen to be on the same grid lines as the left ones
           breaks = right_y$y_ticks,
-          labels = right_y$y_ticks,
+          labels = right_y$y_labels,
           name = labs$y_right
         )
       } else {
