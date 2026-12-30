@@ -39,7 +39,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="tsggplot-development-version">tsggplot (development version)<a class="anchor" aria-label="anchor" href="#tsggplot-development-version"></a></h2>
-<ul><li><p><code>ci</code> is drawn as whiskers on several bar series without <code>group_bar_chart = TRUE</code>, if no other series has a bar in the periods of the interval. Data and forecast can be two series with full-width bars in different colours.</p></li>
+<ul><li><p>Long labels of y ticks are rounded, e.g. <code>-1.4</code> instead of <code>-1.39988550330582</code>. The ticks stay at their exact positions. The new theme option <code>y_tick_digits</code> sets the number of decimals, for both axes or for each.</p></li>
+<li><p><code>ci</code> is drawn as whiskers on several bar series without <code>group_bar_chart = TRUE</code>, if no other series has a bar in the periods of the interval. Data and forecast can be two series with full-width bars in different colours.</p></li>
 <li><p><code>relative_bar_chart = TRUE</code> works for stacked bars if series have missing values.</p></li>
 <li><p>The legend of <code>tsggplotly(axis_titles = TRUE)</code> keeps its distance to the title of the x-axis at any size. They overlapped in small figures.</p></li>
 <li><p>The x-axis of hourly series ends shortly after the data, instead of at the end of the year. The new default <code>"auto"</code> of the theme option <code>fill_year_with_nas</code> fills the year for all other series, as before. Use <code>TRUE</code> to get the whole year for hourly ones too.</p></li>

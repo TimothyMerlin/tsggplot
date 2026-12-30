@@ -389,8 +389,8 @@ names(def_theme)
     ## [67] "show_points"               "x_tick_text_color"        
     ## [69] "x_tick_text_fontface"      "x_tick_text_margin"       
     ## [71] "x_tick_text_size"          "y_range_min_size"         
-    ## [73] "y_tick_force_integers"     "y_tick_margin"            
-    ## [75] "yearly_ticks"
+    ## [73] "y_tick_digits"             "y_tick_force_integers"    
+    ## [75] "y_tick_margin"             "yearly_ticks"
 
 Please take a look at the help file
 ([`?init_tsggplot_theme`](https://timothymerlin.github.io/tsggplot/reference/init_tsggplot_theme.md))

@@ -2,6 +2,11 @@
 
 ## tsggplot (development version)
 
+- Long labels of y ticks are rounded, e.g. `-1.4` instead of
+  `-1.39988550330582`. The ticks stay at their exact positions. The new
+  theme option `y_tick_digits` sets the number of decimals, for both
+  axes or for each.
+
 - `ci` is drawn as whiskers on several bar series without
   `group_bar_chart = TRUE`, if no other series has a bar in the periods
   of the interval. Data and forecast can be two series with full-width
