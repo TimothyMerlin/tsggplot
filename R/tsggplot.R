@@ -7,7 +7,9 @@
 #' @param tsr list of time series objects of class ts.
 #' @param ci list of confidence intervals for time series, drawn as bands
 #'        around lines and as whiskers on single and grouped bars. Ignored with
-#'        a warning for stacked bars. Only periods that have both a lower and
+#'        a warning for stacked bars, unless no other series has a bar in the
+#'        periods of the interval, as with a forecast that follows the data.
+#'        Only periods that have both a lower and
 #'        an upper bound are drawn. Use \code{Inf} or \code{-Inf} for an
 #'        interval that is open on one side: it is drawn up to the edge of the
 #'        plot. If a series on the left axis and a
@@ -536,8 +538,8 @@ tsggplot.list <- function(...,
     if (group_bar_chart) {
       m <- max(unlist(tsl), na.rm = TRUE)
     } else {
-      sums <- Reduce("+", tsl)
-      m <- max(sums, na.rm = TRUE)
+      # a series can have no value where another one has
+      m <- max(rowSums(do.call("cbind", tsl), na.rm = TRUE))
     }
     tsl <- lapply(tsl, "/", m)
     ci[bar_ci_names] <- lapply(ci[bar_ci_names], function(levels) {
@@ -546,16 +548,22 @@ tsggplot.list <- function(...,
   }
 
   # Whiskers on the segments of a stacked bar would depend on the segments
-  # below them, so they're only drawn for single and grouped bars
+  # below them, so they're only drawn for bars that stand alone, like those of
+  # a forecast that follows the data
   if (!group_bar_chart && length(tsl) > 1 && length(bar_ci_names) > 0) {
-    warning(
-      "`ci` is ignored for stacked bars: ",
-      paste(bar_ci_names, collapse = ", "),
-      ". Use `group_bar_chart = TRUE` to draw it as whiskers.",
-      call. = FALSE
-    )
-    ci <- ci[!names(ci) %in% bar_ci_names]
-    bar_ci_names <- NULL
+    is_stacked <- vapply(bar_ci_names, function(s) {
+      has_other_bars(ci[[s]], tsl[-match(s, names(tsl))])
+    }, logical(1))
+    if (any(is_stacked)) {
+      warning(
+        "`ci` is ignored for stacked bars: ",
+        paste(bar_ci_names[is_stacked], collapse = ", "),
+        ". Use `group_bar_chart = TRUE` to draw it as whiskers.",
+        call. = FALSE
+      )
+      ci <- ci[!names(ci) %in% bar_ci_names[is_stacked]]
+      bar_ci_names <- bar_ci_names[!is_stacked]
+    }
   }
 
   if (left_as_bar || left_as_band) {
