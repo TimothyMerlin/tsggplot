@@ -72,6 +72,75 @@ test_that("wrong y_tick_digits are an error", {
   }
 })
 
+test_that("y_tick_digits can be named, in any order", {
+  p <- chart(y_tick_digits = c(right = 0, left = 2))
+  expect_equal(labels_of(p)[1], "-1.40")
+  expect_equal(labels_of(p, "y.sec")[1], "98")
+  # the other axis has the default
+  p <- chart(y_tick_digits = c(right = 1))
+  expect_equal(labels_of(p)[1], "-1.4")
+  expect_equal(labels_of(p, "y.sec")[1], "98.0")
+  # names that have nothing to do with the axes are ignored
+  digits <- c(gdp = 1, cpi = 0)
+  expect_equal(labels_of(chart(y_tick_digits = digits["gdp"]), "y.sec")[1], "98.0")
+  p <- chart(y_tick_digits = digits)
+  expect_equal(labels_of(p)[1], "-1.4")
+  expect_equal(labels_of(p, "y.sec")[1], "98")
+  expect_error(chart(y_tick_digits = c(left = 1, rigth = 0)), "names of `y_tick_digits`")
+  expect_error(chart(y_tick_digits = c(left = 1, left = 0)), "names of `y_tick_digits`")
+})
+
+test_that("y_tick_format makes the labels of both or each axis", {
+  percent <- function(x) paste0(round(x, 1), "%")
+  default <- chart()
+
+  p <- chart(y_tick_format = percent)
+  expect_equal(labels_of(p), c("-1.4%", "0.5%", "2.4%", "4.3%", "6.2%"))
+  expect_equal(labels_of(p, "y.sec"), c("98%", "100%", "102%", "104%", "106%"))
+  expect_equal(attr(p, "tsggplot_meta")$right_y$y_ticks, long_r)
+
+  for (format in list(list(right = percent), list(NULL, percent), list(right = percent, left = NULL))) {
+    p <- chart(y_tick_format = format, y_tick_digits = c(2, 5))
+    expect_equal(labels_of(p)[1], "-1.40")
+    expect_equal(labels_of(p, "y.sec")[1], "98%")
+  }
+  p <- chart(y_tick_format = list(left = percent))
+  expect_equal(labels_of(p)[1], "-1.4%")
+  expect_equal(labels_of(p, "y.sec"), labels_of(default, "y.sec"))
+
+  # gets the exact ticks, but 0 for one that is almost 0
+  seen <- NULL
+  p <- tsggplot(list(A = qu / 20), manual_value_ticks_l = seq(-0.3, 0.3, 0.1), theme = init_tsggplot_theme(
+    y_tick_format = function(x) {
+      seen <<- x
+      ifelse(x == 0, NA, x)
+    }
+  ))
+  expect_equal(seen, seq(-0.3, 0.3, 0.1))
+  expect_identical(seen[4], 0)
+  expect_equal(labels_of(p)[4], "")
+})
+
+test_that("wrong y_tick_format are an error", {
+  f <- function(x) x
+  for (format in list("k", list(f), list(f, f, f), list(left = "k"), list())) {
+    expect_error(chart(y_tick_format = format), "`y_tick_format` must be")
+  }
+  expect_error(chart(y_tick_format = list(top = f)), "names of `y_tick_format`")
+  expect_error(chart(y_tick_format = list(right = function(x) "k")), "5 for the right axis, not 1")
+})
+
+test_that("tsggplotly() shows the labels of y_tick_format", {
+  k <- function(x) paste0(round(x / 1000, 1), "k")
+  p <- tsggplot(list(A = qu),
+    tsr = list(B = qu * 1000), manual_value_ticks_l = c(0, 3, 6), manual_value_ticks_r = c(0, 3000, 6000),
+    theme = init_tsggplot_theme(y_tick_format = list(right = k))
+  )
+  layout <- plotly::plotly_build(tsggplotly(p))$x$layout
+  expect_equal(as.character(layout$yaxis$ticktext), c("0", "3", "6"))
+  expect_equal(as.character(layout$yaxis2$ticktext), c("0k", "3k", "6k"))
+})
+
 test_that("tsggplotly() shows the same labels", {
   layout <- plotly::plotly_build(tsggplotly(chart(y_tick_digits = c(2, 0))))$x$layout
   expect_equal(as.character(layout$yaxis$ticktext), c("-1.40", "0.50", "2.40", "4.30", "6.20"))
