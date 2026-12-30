@@ -2,6 +2,9 @@
 
 ## tsggplot (development version)
 
+- The new theme option `ci_legend = FALSE` leaves confidence intervals,
+  bands and whiskers, out of the legend.
+
 - Long labels of y ticks are rounded, e.g. `-1.4` instead of
   `-1.39988550330582`. The ticks stay at their exact positions. The new
   theme option `y_tick_digits` sets the number of decimals, for both

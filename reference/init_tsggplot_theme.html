@@ -116,6 +116,7 @@ parameters.</p>
 <span>  ci_bar_linewidth <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  ci_bar_width <span class="op">=</span> <span class="fl">0.3</span>,</span>
 <span>  ci_colors <span class="op">=</span> <span class="va">line_colors</span>,</span>
+<span>  ci_legend <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ci_legend_label <span class="op">=</span> <span class="st">"%ci_value%% ci for %series%"</span>,</span>
 <span>  fill_up_start <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fill_year_with_nas <span class="op">=</span> <span class="st">"auto"</span>,</span>
@@ -401,6 +402,12 @@ the bar width. Defaults to 0.3.</p></dd>
 <dt id="arg-ci-colors">ci_colors<a class="anchor" aria-label="anchor" href="#arg-ci-colors"></a></dt>
 <dd><p>Named colors or hex values Colors of the confidence
 interval bands. Defaults to <code>line_colors</code>.</p></dd>
+
+
+<dt id="arg-ci-legend">ci_legend<a class="anchor" aria-label="anchor" href="#arg-ci-legend"></a></dt>
+<dd><p>logical, should the confidence intervals be listed in the
+legend? Defaults to TRUE. If FALSE, say elsewhere what they show, e.g. in the
+caption.</p></dd>
 
 
 <dt id="arg-ci-legend-label">ci_legend_label<a class="anchor" aria-label="anchor" href="#arg-ci-legend-label"></a></dt>

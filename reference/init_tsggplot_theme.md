@@ -63,6 +63,7 @@ init_tsggplot_theme(
   ci_bar_linewidth = 0.8,
   ci_bar_width = 0.3,
   ci_colors = line_colors,
+  ci_legend = TRUE,
   ci_legend_label = "%ci_value%% ci for %series%",
   fill_up_start = FALSE,
   fill_year_with_nas = "auto",
@@ -358,6 +359,12 @@ init_tsggplot_theme(
 
   Named colors or hex values Colors of the confidence interval bands.
   Defaults to `line_colors`.
+
+- ci_legend:
+
+  logical, should the confidence intervals be listed in the legend?
+  Defaults to TRUE. If FALSE, say elsewhere what they show, e.g. in the
+  caption.
 
 - ci_legend_label:
 
