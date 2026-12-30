@@ -64,10 +64,11 @@ tsggplot(
 - relative_bar_chart:
 
   logical Should time series be normalized such that bars range from 0
-  to 1? Defaults to FALSE. That way every sub bar (time series) is
-  related to the global max. Hence do not expect every single bar to
-  reach 1. This works for stacked and grouped charts and does not change
-  anything but the scale of the chart.
+  to 1, or from -1 to 1 if there are negative values? Defaults to FALSE.
+  That way every sub bar (time series) is related to the tallest bar,
+  measured from 0 in either direction. Hence do not expect every single
+  bar to reach 1. This works for stacked and grouped charts and does not
+  change anything but the scale of the chart.
 
 - left_as_band:
 

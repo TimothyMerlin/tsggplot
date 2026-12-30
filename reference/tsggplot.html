@@ -107,10 +107,11 @@ stacked?</p></dd>
 
 <dt id="arg-relative-bar-chart">relative_bar_chart<a class="anchor" aria-label="anchor" href="#arg-relative-bar-chart"></a></dt>
 <dd><p>logical Should time series be normalized such that
-bars range from 0 to 1? Defaults to FALSE. That way every sub bar
-(time series) is related to the global max. Hence do not expect every
-single bar to reach 1. This works for stacked and grouped charts and
-does not change anything but the scale of the chart.</p></dd>
+bars range from 0 to 1, or from -1 to 1 if there are negative values?
+Defaults to FALSE. That way every sub bar (time series) is related to
+the tallest bar, measured from 0 in either direction. Hence do not
+expect every single bar to reach 1. This works for stacked and grouped
+charts and does not change anything but the scale of the chart.</p></dd>
 
 
 <dt id="arg-left-as-band">left_as_band<a class="anchor" aria-label="anchor" href="#arg-left-as-band"></a></dt>

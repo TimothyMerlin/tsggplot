@@ -2,6 +2,11 @@
 
 ## tsggplot (development version)
 
+- `relative_bar_chart = TRUE` divides by the height of the tallest bar,
+  also if that one is negative. Before, it used the largest value or
+  sum, so that bars could exceed 1, and were turned upside down if all
+  of them were negative. Charts without negative values are unchanged.
+
 - The new theme option `ci_legend = FALSE` leaves confidence intervals,
   bands and whiskers, out of the legend.
 
