@@ -90,6 +90,7 @@ init_tsggplot_theme(
   x_tick_text_size = 11,
   y_range_min_size = NULL,
   y_tick_digits = NULL,
+  y_tick_format = NULL,
   y_tick_force_integers = FALSE,
   y_tick_margin = 0.15,
   yearly_ticks = TRUE,
@@ -515,11 +516,20 @@ init_tsggplot_theme(
 - y_tick_digits:
 
   number of decimals of the y tick labels, one for both axes or two for
-  the left and right one, e.g. `c(1, 0)`. Use `NA` for the default on
-  one axis. Only labels are rounded, ticks stay at their exact
-  positions. Defaults to NULL, which only shortens labels with more than
-  6 significant digits, to as many decimals as needed to tell them
-  apart.
+  the left and right one, e.g. `c(left = 1, right = 0)`. Use `NA` for
+  the default on one axis. Only labels are rounded, ticks stay at their
+  exact positions. Defaults to NULL, which only shortens labels with
+  more than 6 significant digits, to as many decimals as needed to tell
+  them apart.
+
+- y_tick_format:
+
+  function that turns the y ticks into labels, e.g.
+  `function(x) paste0(round(x / 1000, 1), "k")`, or a list of functions
+  if the axes differ, e.g. `list(right = function(x) paste0(x, "%"))`.
+  It is called with the exact ticks of an axis, so round them if needed,
+  and has to return a label for each. `y_tick_digits` has no effect on
+  that axis. Defaults to NULL.
 
 - y_tick_force_integers:
 

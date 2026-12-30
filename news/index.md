@@ -2,6 +2,11 @@
 
 ## tsggplot (development version)
 
+- The new theme option `y_tick_format` takes a function that turns the y
+  ticks into labels, e.g. `98.5k` or `5%`, or a list of functions for
+  the `left` and `right` axis. `y_tick_digits` understands these names
+  too.
+
 - `relative_bar_chart = TRUE` divides by the height of the tallest bar,
   also if that one is negative. Before, it used the largest value or
   sum, so that bars could exceed 1, and were turned upside down if all

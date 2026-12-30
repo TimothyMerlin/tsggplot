@@ -143,6 +143,7 @@ parameters.</p>
 <span>  x_tick_text_size <span class="op">=</span> <span class="fl">11</span>,</span>
 <span>  y_range_min_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y_tick_digits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  y_tick_format <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y_tick_force_integers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  y_tick_margin <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>  yearly_ticks <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -561,10 +562,20 @@ symmetrically to this size. Defaults to NULL (no minimum).</p></dd>
 
 <dt id="arg-y-tick-digits">y_tick_digits<a class="anchor" aria-label="anchor" href="#arg-y-tick-digits"></a></dt>
 <dd><p>number of decimals of the y tick labels, one for both
-axes or two for the left and right one, e.g. <code>c(1, 0)</code>. Use <code>NA</code>
-for the default on one axis. Only labels are rounded, ticks stay at their
-exact positions. Defaults to NULL, which only shortens labels with more than
-6 significant digits, to as many decimals as needed to tell them apart.</p></dd>
+axes or two for the left and right one, e.g. <code>c(left = 1, right = 0)</code>.
+Use <code>NA</code> for the default on one axis. Only labels are rounded, ticks stay
+at their exact positions. Defaults to NULL, which only shortens labels with
+more than 6 significant digits, to as many decimals as needed to tell them
+apart.</p></dd>
+
+
+<dt id="arg-y-tick-format">y_tick_format<a class="anchor" aria-label="anchor" href="#arg-y-tick-format"></a></dt>
+<dd><p>function that turns the y ticks into labels, e.g.
+<code>function(x) paste0(round(x / 1000, 1), "k")</code>, or a list of functions if
+the axes differ, e.g. <code>list(right = function(x) paste0(x, "%"))</code>. It is
+called with the exact ticks of an axis, so round them if needed, and has to
+return a label for each. <code>y_tick_digits</code> has no effect on that axis.
+Defaults to NULL.</p></dd>
 
 
 <dt id="arg-y-tick-force-integers">y_tick_force_integers<a class="anchor" aria-label="anchor" href="#arg-y-tick-force-integers"></a></dt>
