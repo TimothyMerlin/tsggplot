@@ -98,6 +98,64 @@ test_that("only the ci of bars that share a period is ignored", {
   expect_equal(built_layers(p)$whiskers[["80"]]$ymax, as.numeric(past + 1))
 })
 
+test_that("shared periods are found if the ci has dates and the bars don't", {
+  for (freq in c(4, 12)) {
+    a <- ts(rep(2, freq), start = 2024, frequency = freq)
+    dates <- seq(as.Date("2024-01-01"), by = paste(12 / freq, "months"), length.out = freq)
+    # one period at a time, as only some of them differ
+    for (i in 2:(freq - 1)) {
+      x <- xts::xts(c(2, 2), dates[i + 0:1])
+      ci <- list(A = list("80" = list(lb = x - 1, ub = x + 1)))
+      expect_warning(
+        p <- tsggplot(list(A = a, B = a), ci = ci, left_as_bar = TRUE),
+        "ignored for stacked bars: A"
+      )
+      expect_length(built_layers(p)$whiskers, 0)
+    }
+
+    # but the next period isn't shared
+    n <- freq / 2
+    ci <- list(B = list("80" = list(
+      lb = xts::xts(rep(1, n), dates[n + 1:n]), ub = xts::xts(rep(3, n), dates[n + 1:n])
+    )))
+    first <- window(a, end = c(2024, n))
+    second <- window(a, start = c(2024, n + 1))
+    expect_no_warning(p <- tsggplot(list(A = first, B = second), ci = ci, left_as_bar = TRUE))
+    expect_equal(nrow(built_layers(p)$whiskers[["80"]]), n)
+  }
+})
+
+test_that("a series without values can have whiskers, one without levels has none", {
+  data <- gr
+  data[5:8] <- NA
+  future <- window(gr, start = c(2021, 1))
+  ci <- list(Forecast = levels_of(future))
+  none <- gr * NA
+  w <- built_layers(tsggplot(list(Data = data, Forecast = none), ci = ci, left_as_bar = TRUE))$whiskers[["80"]]
+  full <- built_layers(tsggplot(list(Data = data, Forecast = future), ci = ci, left_as_bar = TRUE))$whiskers[["80"]]
+  expect_equal(w[c("x", "ymin", "ymax", "xmin", "xmax")], full[c("x", "ymin", "ymax", "xmin", "xmax")])
+
+  tsl <- list(Data = data, Forecast = future)
+  for (empty in list(list(Forecast = list()), list(Forecast = NULL), list())) {
+    for (args in list(list(), list(left_as_bar = TRUE), list(left_as_bar = TRUE, group_bar_chart = TRUE))) {
+      expect_no_warning(p <- do.call(tsggplot, c(list(tsl, ci = empty), args)))
+      expect_false(any(vapply(p$layers, function(l) !is.null(attr(l$data, "tsggplot_ci")), logical(1))))
+    }
+  }
+  # next to a series that has some
+  p <- tsggplot(tsl, ci = c(list(Data = list()), ci), left_as_bar = TRUE)
+  expect_named(built_layers(p)$whiskers, c("95", "80"))
+})
+
+test_that("relative_bar_chart works for negative bars and periods without values", {
+  x <- ts(c(-1, -2, -4, NA), start = 2024, frequency = 4)
+  for (tsl in list(list(A = x), list(A = x, B = x))) {
+    p <- tsggplot(tsl, left_as_bar = TRUE, relative_bar_chart = TRUE)
+    values <- p$layers[[1]]$data
+    expect_equal(values$value[values$series == "A"][1:3], c(1, 2, 4) / length(tsl))
+  }
+})
+
 test_that("ci of unnamed series is matched by their default names (#2)", {
   ci <- list(series_1 = levels_of(gr), series_2 = levels_of(co))
   expect_warning(

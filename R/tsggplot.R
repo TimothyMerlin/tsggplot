@@ -466,6 +466,9 @@ tsggplot.list <- function(...,
     tsr <- lapply(tsr, xts::as.xts)
   }
 
+  # series without any levels have no ci
+  ci <- ci[lengths(ci) > 0]
+  if (length(ci) == 0) ci <- NULL
   if (!is.null(ci)) {
     check_ci_bounds(ci)
     ci <- lapply(ci, function(x) {
@@ -538,8 +541,10 @@ tsggplot.list <- function(...,
     if (group_bar_chart) {
       m <- max(unlist(tsl), na.rm = TRUE)
     } else {
-      # a series can have no value where another one has
-      m <- max(rowSums(do.call("cbind", tsl), na.rm = TRUE))
+      # a series can have no value where another one has, but periods without
+      # any values don't count as 0
+      values <- do.call("cbind", tsl)
+      m <- max(rowSums(values, na.rm = TRUE)[rowSums(!is.na(values)) > 0])
     }
     tsl <- lapply(tsl, "/", m)
     ci[bar_ci_names] <- lapply(ci[bar_ci_names], function(levels) {
@@ -808,7 +813,7 @@ tsggplot.list <- function(...,
     theme_args$legend.spacing.x <- unit(2, "cm")
   }
 
-  if (length(bar_ci_names) > 0 && is.null(theme_args$legend.box)) {
+  if (length(bar_ci_names) > 0 && !isFALSE(theme$ci_legend) && is.null(theme_args$legend.box)) {
     # The whiskers' legend is one more guide-box, and next to the others the
     # legend easily gets wider than the plot. Give each a row of its own.
     theme_args$legend.box <- "vertical"

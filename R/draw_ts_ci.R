@@ -32,6 +32,13 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
     if (length(bar_time) != nrow(bar)) bar_time <- bar_time[!is.na(as.numeric(x[[i]]))]
     offset <- (bar$xmin + bar$xmax) / 2 - bar_time
     bar_width <- median(bar$xmax - bar$xmin)
+    if (nrow(bar) == 0) {
+      # stacked series without any values: its whiskers go where its bars would
+      # be, which are as wide as the others and start at the period
+      bar_width <- median(bars$xmax - bars$xmin, na.rm = TRUE)
+      bar_time <- as.numeric(get_time(x[[i]]))
+      offset <- rep(bar_width / 2, length(bar_time))
+    }
 
     level_names <- names(ci[[s]])
     if (is.null(level_names)) level_names <- rep("", length(ci[[s]]))
@@ -99,7 +106,11 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
     breaks = rev(levels),
     labels = unname(rev(labels)),
     values = setNames(linewidths, levels),
-    guide = do.call(guide_legend, c(list(title = NULL), guide_args))
+    guide = if (isFALSE(theme$ci_legend)) {
+      "none"
+    } else {
+      do.call(guide_legend, c(list(title = NULL), guide_args))
+    }
   )
 }
 
@@ -118,8 +129,14 @@ has_other_bars <- function(levels, others) {
     value <- as.numeric(x)
     getNumericTimeIndex(x)[!is.na(value) & value != 0]
   }))
-  # in years, and less than a minute apart
-  any(vapply(ci_time, function(t) any(abs(bar_time - t) < 1e-6), logical(1)))
+  # The time of a period depends on the class of its index: April 1 isn't
+  # exactly a quarter into the year. So they match if less than half a period
+  # apart, or a minute if there is only a single period.
+  gaps <- unlist(lapply(c(others, lapply(levels, `[[`, "lb")), function(x) {
+    diff(getNumericTimeIndex(x))
+  }))
+  tolerance <- if (length(gaps) > 0) min(gaps) / 2 else 1e-6
+  any(vapply(ci_time, function(t) any(abs(bar_time - t) < tolerance), logical(1)))
 }
 
 #' Replace infinite bounds, which can't be drawn everywhere
@@ -301,7 +318,8 @@ draw_tsggplot_ci <- function(p, ci, theme, use_date_scale = FALSE, side = "left"
       scale_fill_manual(
         breaks = group_ids,
         labels = group_labels,
-        values = setNames(ci_colors, group_ids)
+        values = setNames(ci_colors, group_ids),
+        guide = if (isFALSE(theme$ci_legend)) "none" else "legend"
       )
 
     p
