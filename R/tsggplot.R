@@ -1075,9 +1075,11 @@ tsggplot.list <- function(...,
       NULL
     }
 
-    left_y$y_labels <- y_tick_labels(left_y$y_ticks, theme$y_tick_digits)
+    left_y$y_labels <- y_tick_labels(left_y$y_ticks, theme$y_tick_digits, format = theme$y_tick_format)
     if (!is.null(tsr)) {
-      right_y$y_labels <- y_tick_labels(right_y$y_ticks, theme$y_tick_digits, side = 2)
+      right_y$y_labels <- y_tick_labels(right_y$y_ticks, theme$y_tick_digits,
+        side = 2, format = theme$y_tick_format
+      )
     }
 
     # Remove limits from scale_y_continuous and add coord_cartesian

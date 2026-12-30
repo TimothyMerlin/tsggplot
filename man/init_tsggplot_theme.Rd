@@ -79,6 +79,7 @@ init_tsggplot_theme(
   x_tick_text_size = 11,
   y_range_min_size = NULL,
   y_tick_digits = NULL,
+  y_tick_format = NULL,
   y_tick_force_integers = FALSE,
   y_tick_margin = 0.15,
   yearly_ticks = TRUE,
@@ -346,10 +347,18 @@ If the range of the right-axis series is smaller, it is widened
 symmetrically to this size. Defaults to NULL (no minimum).}
 
 \item{y_tick_digits}{number of decimals of the y tick labels, one for both
-axes or two for the left and right one, e.g. \code{c(1, 0)}. Use \code{NA}
-for the default on one axis. Only labels are rounded, ticks stay at their
-exact positions. Defaults to NULL, which only shortens labels with more than
-6 significant digits, to as many decimals as needed to tell them apart.}
+axes or two for the left and right one, e.g. \code{c(left = 1, right = 0)}.
+Use \code{NA} for the default on one axis. Only labels are rounded, ticks stay
+at their exact positions. Defaults to NULL, which only shortens labels with
+more than 6 significant digits, to as many decimals as needed to tell them
+apart.}
+
+\item{y_tick_format}{function that turns the y ticks into labels, e.g.
+\code{function(x) paste0(round(x / 1000, 1), "k")}, or a list of functions if
+the axes differ, e.g. \code{list(right = function(x) paste0(x, "\%"))}. It is
+called with the exact ticks of an axis, so round them if needed, and has to
+return a label for each. \code{y_tick_digits} has no effect on that axis.
+Defaults to NULL.}
 
 \item{y_tick_force_integers}{logical Should y ticks be forced (rounded
 down) to whole numbers? Default FALSE}

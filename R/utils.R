@@ -12,10 +12,12 @@
 #' @param digits NULL, or number of decimals, for both axes or the left and
 #' right one. NA is the same as NULL for one axis.
 #' @param side 1 for the left axis, 2 for the right one
+#' @param format NULL, or a function that turns ticks into labels, or a list of
+#' one for the left and right axis. Takes precedence over \code{digits}.
 #' @return \code{ticks} if they're fine as they are (but with an exact 0), else a
 #' character vector
 #' @noRd
-y_tick_labels <- function(ticks, digits = NULL, side = 1) {
+y_tick_labels <- function(ticks, digits = NULL, side = 1, format = NULL) {
   if (!is.null(digits)) {
     valid <- length(digits) %in% 1:2 && (is.numeric(digits) || all(is.na(digits))) &&
       all(is.na(digits) | (digits >= 0 & digits <= 15 & digits == round(digits)))
@@ -26,7 +28,39 @@ y_tick_labels <- function(ticks, digits = NULL, side = 1) {
         call. = FALSE
       )
     }
-    digits <- rep_len(digits, 2)[side]
+    # other names can be left over from picking the numbers out of a vector
+    if (!any(names(digits) %in% c("left", "right"))) digits <- unname(digits)
+    digits <- option_of_axis(digits, side, "y_tick_digits")
+  }
+  if (!is.null(format) && !is.function(format)) {
+    is_valid <- function(f) is.null(f) || is.function(f)
+    if (!is.list(format) || !all(vapply(format, is_valid, logical(1))) ||
+      (is.null(names(format)) && length(format) != 2)) {
+      stop(
+        "`y_tick_format` must be a function, or a list of functions with the names ",
+        "\"left\" and \"right\".",
+        call. = FALSE
+      )
+    }
+    format <- option_of_axis(format, side, "y_tick_format")
+  }
+
+  gaps <- diff(sort(unique(ticks)))
+  # e.g. 5.55e-17 instead of 0, from seq(-0.3, 0.3, 0.1)
+  if (length(gaps) > 0) ticks[abs(ticks) < 1e-9 * max(gaps)] <- 0
+
+  if (!is.null(format)) {
+    labels <- format(ticks)
+    if (!is.atomic(labels) || length(labels) != length(ticks)) {
+      stop(
+        "`y_tick_format` must return one label per tick: ", length(ticks), " for the ",
+        c("left", "right")[side], " axis, not ", length(labels), ".",
+        call. = FALSE
+      )
+    }
+    labels <- unname(as.character(labels))
+    labels[is.na(labels)] <- ""
+    return(labels)
   }
 
   # adding 0 turns -0 into 0
@@ -34,9 +68,6 @@ y_tick_labels <- function(ticks, digits = NULL, side = 1) {
     return(formatC(round(ticks, digits) + 0, format = "f", digits = digits))
   }
 
-  gaps <- diff(sort(unique(ticks)))
-  # e.g. 5.55e-17 instead of 0, from seq(-0.3, 0.3, 0.1)
-  if (length(gaps) > 0) ticks[abs(ticks) < 1e-9 * max(gaps)] <- 0
   is_long <- abs(signif(ticks, 6) - ticks) > 1e-9 * max(abs(ticks))
   if (!any(is_long) || length(gaps) == 0) {
     return(ticks)
@@ -45,7 +76,26 @@ y_tick_labels <- function(ticks, digits = NULL, side = 1) {
   while (digits < 15 && any(abs(round(ticks, digits) - ticks) > 0.01 * min(gaps))) {
     digits <- digits + 1
   }
-  vapply(round(ticks, digits) + 0, format, character(1), digits = 15, scientific = FALSE)
+  vapply(round(ticks, digits) + 0, base::format, character(1), digits = 15, scientific = FALSE)
+}
+
+#' Value of a theme option for one of the y-axes
+#'
+#' @param x vector or list with a single value for both axes, or one for the left
+#' and one for the right axis, in this order or with these names
+#' @param side 1 for the left axis, 2 for the right one
+#' @param option name of the option, for the error message
+#' @return NULL if \code{x} has names, but not that of this axis
+#' @noRd
+option_of_axis <- function(x, side, option) {
+  if (is.null(names(x))) {
+    return(x[[min(side, length(x))]])
+  }
+  axes <- c("left", "right")
+  if (!all(names(x) %in% axes) || anyDuplicated(names(x)) > 0) {
+    stop("The names of `", option, "` must be \"left\" and \"right\".", call. = FALSE)
+  }
+  if (axes[side] %in% names(x)) x[[axes[side]]]
 }
 
 #' Compute Decimal Time from a ts Period Vector
