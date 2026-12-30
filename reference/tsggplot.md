@@ -45,11 +45,12 @@ tsggplot(
 
   list of confidence intervals for time series, drawn as bands around
   lines and as whiskers on single and grouped bars. Ignored with a
-  warning for stacked bars. Only periods that have both a lower and an
-  upper bound are drawn. Use `Inf` or `-Inf` for an interval that is
-  open on one side: it is drawn up to the edge of the plot. If a series
-  on the left axis and a `tsr` series have the same name, the interval
-  is drawn for the latter.
+  warning for stacked bars, unless no other series has a bar in the
+  periods of the interval, as with a forecast that follows the data.
+  Only periods that have both a lower and an upper bound are drawn. Use
+  `Inf` or `-Inf` for an interval that is open on one side: it is drawn
+  up to the edge of the plot. If a series on the left axis and a `tsr`
+  series have the same name, the interval is drawn for the latter.
 
 - left_as_bar:
 

@@ -2,6 +2,14 @@
 
 ## tsggplot (development version)
 
+- `ci` is drawn as whiskers on several bar series without
+  `group_bar_chart = TRUE`, if no other series has a bar in the periods
+  of the interval. Data and forecast can be two series with full-width
+  bars in different colours.
+
+- `relative_bar_chart = TRUE` works for stacked bars if series have
+  missing values.
+
 - The legend of `tsggplotly(axis_titles = TRUE)` keeps its distance to
   the title of the x-axis at any size. They overlapped in small figures.
 
