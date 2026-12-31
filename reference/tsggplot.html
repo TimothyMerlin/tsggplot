@@ -50,6 +50,7 @@
 <span>  ci <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  left_as_bar <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  group_bar_chart <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  bar_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  relative_bar_chart <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  left_as_band <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  labs <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -103,6 +104,17 @@ drawn as (stacked) bar charts?</p></dd>
 <dt id="arg-group-bar-chart">group_bar_chart<a class="anchor" aria-label="anchor" href="#arg-group-bar-chart"></a></dt>
 <dd><p>logical should a bar chart be grouped instead of
 stacked?</p></dd>
+
+
+<dt id="arg-bar-group">bar_group<a class="anchor" aria-label="anchor" href="#arg-bar-group"></a></dt>
+<dd><p>vector with the group of each bar series, to stack the
+series within a group and draw the groups side by side. Either in the
+order of the series, such as <code>c("A", "A", "B", "B")</code>, or named by
+series. Groups are drawn in the order in which they first appear here.
+They aren't labelled, so choose names or colours that tell them apart.
+Can't be used with <code>group_bar_chart = TRUE</code>, and
+<code>sum_as_line</code> is ignored if there are several groups. Defaults to
+NULL.</p></dd>
 
 
 <dt id="arg-relative-bar-chart">relative_bar_chart<a class="anchor" aria-label="anchor" href="#arg-relative-bar-chart"></a></dt>
@@ -274,6 +286,20 @@ caption, tag)</p></div>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="tsggplot-6.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># two forecasts side by side, each after its own data</span></span></span>
+<span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ts.html" class="external-link">ts</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.4</span>, <span class="fl">0.2</span>, <span class="fl">0.5</span>, <span class="fl">0.3</span>, <span class="fl">0.4</span>, <span class="fl">0.6</span><span class="op">)</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2024</span>, <span class="fl">1</span><span class="op">)</span>, frequency <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">tsggplot</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="st">"A data"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/window.html" class="external-link">window</a></span><span class="op">(</span><span class="va">y</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2024</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="st">"A forecast"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/window.html" class="external-link">window</a></span><span class="op">(</span><span class="va">y</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="st">"B data"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/window.html" class="external-link">window</a></span><span class="op">(</span><span class="va">y</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2024</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span> <span class="op">-</span> <span class="fl">0.1</span>,</span></span>
+<span class="r-in"><span>    <span class="st">"B forecast"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/window.html" class="external-link">window</a></span><span class="op">(</span><span class="va">y</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">-</span> <span class="fl">0.3</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>  left_as_bar <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  bar_group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"B"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="tsggplot-7.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># quarterly growth with annual figures below the years, 2025 in orange</span></span></span>
 <span class="r-in"><span><span class="va">growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ts.html" class="external-link">ts</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.5</span>, <span class="fl">0.2</span>, <span class="fl">0.4</span>, <span class="fl">0.1</span>, <span class="fl">0.3</span>, <span class="fl">0.4</span>, <span class="fl">0.2</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2024</span>, <span class="fl">1</span><span class="op">)</span>, frequency <span class="op">=</span> <span class="fl">4</span></span></span>
@@ -286,12 +312,12 @@ caption, tag)</p></div>
 <span class="r-in"><span>    colour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"black"</span>, <span class="st">"#D55E00"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="tsggplot-7.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="tsggplot-8.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># it is a ggplot object, so ggplot2 layers can be added</span></span></span>
 <span class="r-in"><span><span class="fu">tsggplot</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Passengers <span class="op">=</span> <span class="va">AirPassengers</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Airline passengers"</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="tsggplot-8.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="tsggplot-9.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># write to a pdf file</span></span></span>
 <span class="r-in"><span><span class="fu">tsggplot</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Passengers <span class="op">=</span> <span class="va">AirPassengers</span><span class="op">)</span>,</span></span>

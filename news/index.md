@@ -2,6 +2,13 @@
 
 ## tsggplot (development version)
 
+- The new argument `bar_group` puts bar series into groups. Series of a
+  group are stacked, and the groups are drawn side by side, e.g. several
+  forecasts that each follow their data in another colour.
+
+- `tsggplotly(x_tick_mode = "auto")` works for stacked bars that start
+  with missing values.
+
 - The new theme option `y_tick_format` takes a function that turns the y
   ticks into labels, e.g. `98.5k` or `5%`, or a list of functions for
   the `left` and `right` axis. `y_tick_digits` understands these names
