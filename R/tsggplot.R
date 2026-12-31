@@ -582,7 +582,7 @@ tsggplot.list <- function(...,
   }
   bar_slot <- if (!is.null(bar_group)) {
     get_bar_slots(bar_group, names(tsl))
-  } else if (group_bar_chart && !left_as_band) {
+  } else if (left_as_bar && group_bar_chart) {
     seq_along(tsl)
   } else {
     rep(1, length(tsl))

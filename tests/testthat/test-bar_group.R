@@ -144,6 +144,24 @@ test_that("bar_group is checked", {
   expect_length(warnings, 1)
 })
 
+test_that("grouped bars stay grouped if left_as_band is set as well", {
+  tsl <- list(a = abs(y), b = abs(z))
+  grouped <- function(...) tsggplot(tsl, left_as_bar = TRUE, group_bar_chart = TRUE, ...)
+  y_range <- function(p) ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y.range
+
+  ci <- list(a = levels_of(tsl$a))
+  expect_no_warning(both <- grouped(left_as_band = TRUE, ci = ci))
+  expect_equal(layer_data_of(both, "GeomErrorbar"), layer_data_of(grouped(ci = ci), "GeomErrorbar"))
+  expect_equal(y_range(both), y_range(grouped(ci = ci)))
+
+  relative <- bars_of(grouped(left_as_band = TRUE, relative_bar_chart = TRUE))
+  expect_equal(max(relative$ymax), 1)
+
+  # areas are still stacked
+  areas <- function(...) y_range(tsggplot(tsl, left_as_band = TRUE, ...))
+  expect_equal(areas(group_bar_chart = TRUE), areas())
+})
+
 test_that("bar_group works for all kinds of input", {
   expected <- bars_of(chart(list(series_1 = y, series_2 = z, series_3 = y), c(1, 1, 2)))
   expect_equal(bars_of(tsggplot(y, z, y, left_as_bar = TRUE, bar_group = c(1, 1, 2))), expected)
