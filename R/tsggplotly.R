@@ -106,7 +106,9 @@ tsggplotly_numeric_x_to_date <- function(x, dominant_freq) {
   year <- floor(x)
   frac <- x - year
   days_in_year <- ifelse(((year %% 4 == 0) & (year %% 100 != 0)) | (year %% 400 == 0), 366, 365)
-  as.Date(sprintf("%d-01-01", year)) + round(frac * days_in_year)
+  # stacked bars without a value have no position
+  first_day <- ifelse(is.na(year), NA_character_, sprintf("%d-01-01", year))
+  as.Date(first_day) + round(frac * days_in_year)
 }
 
 #' Recursively remap R/ggplot2 font family aliases to real CSS font stacks

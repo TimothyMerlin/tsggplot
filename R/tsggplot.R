@@ -19,6 +19,14 @@
 #'        drawn as (stacked) bar charts?
 #' @param group_bar_chart logical should a bar chart be grouped instead of
 #'        stacked?
+#' @param bar_group vector with the group of each bar series, to stack the
+#'        series within a group and draw the groups side by side. Either in the
+#'        order of the series, such as \code{c("A", "A", "B", "B")}, or named by
+#'        series. Groups are drawn in the order in which they first appear here.
+#'        They aren't labelled, so choose names or colours that tell them apart.
+#'        Can't be used with \code{group_bar_chart = TRUE}, and
+#'        \code{sum_as_line} is ignored if there are several groups. Defaults to
+#'        NULL.
 #' @param relative_bar_chart logical Should time series be normalized such that
 #'        bars range from 0 to 1, or from -1 to 1 if there are negative values?
 #'        Defaults to FALSE. That way every sub bar (time series) is related to
@@ -122,6 +130,19 @@
 #'   left_as_bar = TRUE
 #' )
 #'
+#' # two forecasts side by side, each after its own data
+#' y <- ts(c(0.4, 0.2, 0.5, 0.3, 0.4, 0.6), start = c(2024, 1), frequency = 4)
+#' tsggplot(
+#'   list(
+#'     "A data" = window(y, end = c(2024, 4)),
+#'     "A forecast" = window(y, start = c(2025, 1)),
+#'     "B data" = window(y, end = c(2024, 4)) - 0.1,
+#'     "B forecast" = window(y, start = c(2025, 1)) - 0.3
+#'   ),
+#'   left_as_bar = TRUE,
+#'   bar_group = c("A", "A", "B", "B")
+#' )
+#'
 #' # quarterly growth with annual figures below the years, 2025 in orange
 #' growth <- ts(c(0.3, 0.5, 0.2, 0.4, 0.1, 0.3, 0.4, 0.2),
 #'   start = c(2024, 1), frequency = 4
@@ -161,6 +182,7 @@ tsggplot <- function(...,
                      ci = NULL,
                      left_as_bar = FALSE,
                      group_bar_chart = FALSE,
+                     bar_group = NULL,
                      relative_bar_chart = FALSE,
                      left_as_band = FALSE,
                      labs = NULL,
@@ -190,6 +212,7 @@ tsggplot.ts <- function(...,
                         ci = NULL,
                         left_as_bar = FALSE,
                         group_bar_chart = FALSE,
+                        bar_group = NULL,
                         relative_bar_chart = FALSE,
                         left_as_band = FALSE,
                         labs = NULL,
@@ -216,6 +239,7 @@ tsggplot.ts <- function(...,
     ci = ci,
     left_as_bar = left_as_bar,
     group_bar_chart = group_bar_chart,
+    bar_group = bar_group,
     relative_bar_chart = relative_bar_chart,
     left_as_band = left_as_band,
     labs = labs,
@@ -241,6 +265,7 @@ tsggplot.mts <- function(...,
                          ci = NULL,
                          left_as_bar = FALSE,
                          group_bar_chart = FALSE,
+                         bar_group = NULL,
                          relative_bar_chart = FALSE,
                          left_as_band = FALSE,
                          labs = NULL,
@@ -278,6 +303,7 @@ create a ts out of a row of a data.frame? Converting to single ts.")
       ci = ci,
       left_as_bar = left_as_bar,
       group_bar_chart = group_bar_chart,
+      bar_group = bar_group,
       relative_bar_chart = relative_bar_chart,
       left_as_band = left_as_band,
       labs = labs,
@@ -304,6 +330,7 @@ tsggplot.xts <- function(...,
                          ci = NULL,
                          left_as_bar = FALSE,
                          group_bar_chart = FALSE,
+                         bar_group = NULL,
                          relative_bar_chart = FALSE,
                          left_as_band = FALSE,
                          labs = NULL,
@@ -330,6 +357,7 @@ tsggplot.xts <- function(...,
     ci = ci,
     left_as_bar = left_as_bar,
     group_bar_chart = group_bar_chart,
+    bar_group = bar_group,
     relative_bar_chart = relative_bar_chart,
     left_as_band = left_as_band,
     labs = labs,
@@ -355,6 +383,7 @@ tsggplot.zoo <- function(...,
                          ci = NULL,
                          left_as_bar = FALSE,
                          group_bar_chart = FALSE,
+                         bar_group = NULL,
                          relative_bar_chart = FALSE,
                          left_as_band = FALSE,
                          labs = NULL,
@@ -382,6 +411,7 @@ tsggplot.zoo <- function(...,
     ci = ci,
     left_as_bar = left_as_bar,
     group_bar_chart = group_bar_chart,
+    bar_group = bar_group,
     relative_bar_chart = relative_bar_chart,
     left_as_band = left_as_band,
     labs = labs,
@@ -407,6 +437,7 @@ tsggplot.list <- function(...,
                           ci = NULL,
                           left_as_bar = FALSE,
                           group_bar_chart = FALSE,
+                          bar_group = NULL,
                           relative_bar_chart = FALSE,
                           left_as_band = FALSE,
                           labs = NULL,
@@ -537,19 +568,33 @@ tsggplot.list <- function(...,
   left_ci_names <- setdiff(intersect(names(ci), names(tsl)), names(tsr))
   bar_ci_names <- if (left_as_bar) left_ci_names
 
+  # Place of each bar series within a period. Those with the same one are stacked.
+  if (!is.null(bar_group) && !left_as_bar) {
+    warning("`bar_group` is ignored without `left_as_bar = TRUE`.", call. = FALSE)
+    bar_group <- NULL
+  }
+  if (!is.null(bar_group) && group_bar_chart) {
+    stop(
+      "Use either `bar_group` or `group_bar_chart = TRUE`. The latter gives each ",
+      "series a group of its own.",
+      call. = FALSE
+    )
+  }
+  bar_slot <- if (!is.null(bar_group)) {
+    get_bar_slots(bar_group, names(tsl))
+  } else if (left_as_bar && group_bar_chart) {
+    seq_along(tsl)
+  } else {
+    rep(1, length(tsl))
+  }
+  if (!is.null(bar_group) && max(bar_slot) > 1 && isTRUE(theme$sum_as_line)) {
+    warning("`sum_as_line` is ignored if `bar_group` has several groups.", call. = FALSE)
+    theme$sum_as_line <- FALSE
+  }
+
   if (left_as_bar && relative_bar_chart) {
     # Normalize ts by the height of the tallest bar, from 0 in either direction
-    if (group_bar_chart) {
-      m <- max(abs(unlist(tsl)), 0, na.rm = TRUE)
-    } else {
-      # positive and negative values are stacked separately
-      values <- do.call("cbind", tsl)
-      values <- matrix(as.numeric(values), nrow = NROW(values))
-      m <- max(
-        rowSums(pmax(values, 0), na.rm = TRUE),
-        rowSums(pmax(-values, 0), na.rm = TRUE)
-      )
-    }
+    m <- max(abs(get_bar_range(tsl, bar_slot)))
     # bars that are all 0 stay as they are
     if (m == 0) m <- 1
     tsl <- lapply(tsl, "/", m)
@@ -561,15 +606,20 @@ tsggplot.list <- function(...,
   # Whiskers on the segments of a stacked bar would depend on the segments
   # below them, so they're only drawn for bars that stand alone, like those of
   # a forecast that follows the data
-  if (!group_bar_chart && length(tsl) > 1 && length(bar_ci_names) > 0) {
+  if (length(bar_ci_names) > 0) {
     is_stacked <- vapply(bar_ci_names, function(s) {
-      has_other_bars(ci[[s]], tsl[-match(s, names(tsl))])
+      i <- match(s, names(tsl))
+      has_other_bars(ci[[s]], tsl[bar_slot == bar_slot[i] & seq_along(tsl) != i])
     }, logical(1))
     if (any(is_stacked)) {
       warning(
         "`ci` is ignored for stacked bars: ",
         paste(bar_ci_names[is_stacked], collapse = ", "),
-        ". Use `group_bar_chart = TRUE` to draw it as whiskers.",
+        if (is.null(bar_group)) {
+          ". Use `group_bar_chart = TRUE` to draw it as whiskers."
+        } else {
+          ". Give each its own group in `bar_group` to draw it as whiskers."
+        },
         call. = FALSE
       )
       ci <- ci[!names(ci) %in% bar_ci_names[is_stacked]]
@@ -578,31 +628,11 @@ tsggplot.list <- function(...,
   }
 
   if (left_as_bar || left_as_band) {
-    # Combine ts
-    tsmat <- do.call("cbind", tsl)
-
-    if (!is.null(dim(tsmat)) && dim(tsmat)[2] > 1) {
-      # Set all NAs to 0 so range() works properly
-      tsmat[is.na(tsmat)] <- 0
-      ranges <- apply(tsmat, 1, function(r) {
-        if (group_bar_chart && !left_as_band) {
-          range(r)
-        } else {
-          range(c(sum(r[r < 0]), sum(r[r >= 0])))
-        }
-      })
-      tsl_r <- c(min(ranges[1, ]), max(ranges[2, ]))
-    } else {
-      # tsmat is still a single ts
-      tsl_r <- range(tsmat, na.rm = TRUE)
-    }
-
-    # Ensure 0 and any whiskers are part of the range when plotting bars.
+    # Ensure any whiskers are part of the range too.
     # Open ends (infinite bounds) are drawn up to the edge of the panel.
     whisker_r <- as.numeric(unlist(ci[bar_ci_names]))
     whisker_r <- whisker_r[is.finite(whisker_r)]
-    tsl_r[1] <- min(tsl_r[1], 0, whisker_r)
-    tsl_r[2] <- max(0, tsl_r[2], whisker_r)
+    tsl_r <- range(get_bar_range(tsl, bar_slot), whisker_r)
   } else {
     # Determine range of tsl plus any potential confidence bands, whose open
     # ends (infinite bounds) are drawn up to the edge of the panel
@@ -990,8 +1020,10 @@ tsggplot.list <- function(...,
     ## draw barplot
     p <- draw_tsggplot_bars(p, tsl,
       group_bar_chart = group_bar_chart,
+      slot = if (!is.null(bar_group)) bar_slot,
       theme = theme,
-      use_date_scale = use_date_scale
+      use_date_scale = use_date_scale,
+      as_datetime = global_x$dominant_freq == "hourly"
     )
     if (length(ci_bars) > 0) {
       # right after the bars' legend, see the guides at the end
@@ -1001,6 +1033,7 @@ tsggplot.list <- function(...,
       }
       p <- draw_tsggplot_bar_ci(p, ci_bars, tsl, theme,
         y_range = left_y$y_range,
+        slot = if (!is.null(bar_group)) bar_slot,
         use_date_scale = use_date_scale,
         as_datetime = global_x$dominant_freq == "hourly",
         guide_args = guide_args

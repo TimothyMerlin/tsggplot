@@ -10,6 +10,7 @@ tsggplot(
   ci = NULL,
   left_as_bar = FALSE,
   group_bar_chart = FALSE,
+  bar_group = NULL,
   relative_bar_chart = FALSE,
   left_as_band = FALSE,
   labs = NULL,
@@ -50,6 +51,15 @@ drawn as (stacked) bar charts?}
 
 \item{group_bar_chart}{logical should a bar chart be grouped instead of
 stacked?}
+
+\item{bar_group}{vector with the group of each bar series, to stack the
+series within a group and draw the groups side by side. Either in the
+order of the series, such as \code{c("A", "A", "B", "B")}, or named by
+series. Groups are drawn in the order in which they first appear here.
+They aren't labelled, so choose names or colours that tell them apart.
+Can't be used with \code{group_bar_chart = TRUE}, and
+\code{sum_as_line} is ignored if there are several groups. Defaults to
+NULL.}
 
 \item{relative_bar_chart}{logical Should time series be normalized such that
 bars range from 0 to 1, or from -1 to 1 if there are negative values?
@@ -171,6 +181,19 @@ tsggplot(list(Forecast = fc$pred),
     ub = fc$pred + 1.96 * fc$se
   ))),
   left_as_bar = TRUE
+)
+
+# two forecasts side by side, each after its own data
+y <- ts(c(0.4, 0.2, 0.5, 0.3, 0.4, 0.6), start = c(2024, 1), frequency = 4)
+tsggplot(
+  list(
+    "A data" = window(y, end = c(2024, 4)),
+    "A forecast" = window(y, start = c(2025, 1)),
+    "B data" = window(y, end = c(2024, 4)) - 0.1,
+    "B forecast" = window(y, start = c(2025, 1)) - 0.3
+  ),
+  left_as_bar = TRUE,
+  bar_group = c("A", "A", "B", "B")
 )
 
 # quarterly growth with annual figures below the years, 2025 in orange

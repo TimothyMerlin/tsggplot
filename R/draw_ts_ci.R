@@ -5,12 +5,13 @@
 #' @param x list of the bar series
 #' @param theme,use_date_scale as in the other draw functions
 #' @param y_range range of the left axis, at whose ends infinite bounds stop
+#' @param slot NULL, or the place of each series from get_bar_slots()
 #' @param as_datetime logical, are the bars on a POSIXct-based x-axis?
 #' @param guide_args list of further arguments for the whiskers' legend
 #' @importFrom ggplot2 aes geom_errorbar scale_linewidth_manual scale_x_datetime ggplot ggplot_build .data
 #' @importFrom stats median
 #' @noRd
-draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALSE,
+draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, slot = NULL, use_date_scale = FALSE,
                                  as_datetime = FALSE, guide_args = NULL) {
   # Where ggplot2 puts the bars, which depends on their width and dodging
   bar_plot <- ggplot() + p$layers[[length(p$layers)]]
@@ -37,7 +38,12 @@ draw_tsggplot_bar_ci <- function(p, ci, x, theme, y_range, use_date_scale = FALS
       # be, which are as wide as the others and start at the period
       bar_width <- median(bars$xmax - bars$xmin, na.rm = TRUE)
       bar_time <- as.numeric(get_time(x[[i]]))
-      offset <- rep(bar_width / 2, length(bar_time))
+      center <- if (is.null(slot) || max(slot) == 1) {
+        bar_width / 2
+      } else {
+        (slot[i] - 0.5) * bar_width / (1 - theme$bar_gap)
+      }
+      offset <- rep(center, length(bar_time))
     }
 
     level_names <- names(ci[[s]])
